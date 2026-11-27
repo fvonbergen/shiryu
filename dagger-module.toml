@@ -1,0 +1,5 @@
+name = "shiryu"
+
+[entrypoint]
+kind = "dang"
+source = "./sdk/entrypoint"
