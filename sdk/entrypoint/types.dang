@@ -3,16 +3,25 @@
 type ModuleTypes {
   pub all: [TypeDef!]! {
     [
-      typeDef.withObject("Shiryu")
+      typeDef.withObject("DaggerBase", description: "DaggerBase class."),
+      typeDef.withObject("Shiryu", description: "Shiryu class.")
         .withFunction(
-          function("container", typeDef.withObject("Container"))
-            .withDescription("A container with the workspace source, ready to build.")
+          function("generate", typeDef.withObject("Changeset"))
+            .withDescription("Returns a changeset to initialize a project with the SDK module directory.")
+            .withGenerator
+            .withArg("project_name", typeDef.withOptional(true).withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Project name", defaultValue: ("null" :: Dagger.JSON!))
+            .withArg("is_update", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "Whether to update project directory files or not", defaultValue: ("false" :: Dagger.JSON!))
+            .withArg("scm", typeDef.withListOf(typeDef.withEnum("SCM", description: "SCM options.")), description: "Project Source Code Management (SCM) list to be targeted or configured", defaultValue: ("[\"GITLAB\"]" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         )
         .withConstructor(
           function("", typeDef.withObject("Shiryu"))
+            .withDescription("Dagger factory class method.\n\nArgs:\n    ws: Dagger auto-populates it from the current workspace. The caller passes\n        nothing for it, and no project files are uploaded up front. The module\n        pulls only the paths it asks for.\n\nReturns:\n    An instance built with `cls(...)`.")
             .withArg("ws", typeDef.withObject("Workspace"), description: "A Dagger workspace detected from the current working directory or\nconstructed from a Directory.")
-            .withArg("base_image_address", typeDef.withKind(TypeDefKind.STRING_KIND), defaultValue: ("\"alpine:3.24\"" :: Dagger.JSON!))
         ),
+      typeDef.withEnum("SCM", description: "SCM options.")
+        .withEnumMember("GITHUB", value: "github")
+        .withEnumMember("GITLAB", value: "gitlab"),
     ]
   }
 }
