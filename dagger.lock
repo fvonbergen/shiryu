@@ -10,5 +10,6 @@
 ["","oci-latest",["docker.io/aquasec/trivy"],"0.77.0"]
 ["","oci-sha",["docker.io/aquasec/trivy:0.77.0"],"sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"]
 ["","oci-sha",["docker.io/library/golang:1.25-alpine"],"sha256:1ae0735f00daffa3aaf1363a5184c0d2dc55c78e3db4ec70241cdac97bf84b59"]
+["","oci-sha",["docker.io/library/python:3.12-slim"],"sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"]
 ["","oci-sha",["ghcr.io/astral-sh/uv:python3.14-alpine"],"sha256:391728278e8079b78de0bba6243061f7bc469a668a8c2e598a02df508a923f7e"]
 ["","vanity-url",["https://dagger.io/sdk/python"],"https://github.com/dagger/python-sdk"]

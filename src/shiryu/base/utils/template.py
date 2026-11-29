@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final, final
 
 import jinja2
+from packaging.version import Version
 
 from ..._package import SDK_PACKAGE_NAME, SDK_PACKAGE_PATH
 
@@ -82,7 +83,7 @@ class TemplateFile:
         return self.output_directory / self.output_file_name
 
 
-type TemplateScalar = str | int | float | bool | DataclassInstance | None
+type TemplateScalar = str | int | float | bool | DataclassInstance | Version | None
 type TemplateHashable = (
     TemplateScalar | tuple[TemplateHashable, ...] | frozenset[TemplateHashable]
 )
