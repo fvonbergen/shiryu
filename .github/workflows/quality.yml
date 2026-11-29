@@ -1,0 +1,13 @@
+name: quality
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+env:
+  DAGGER_NO_NAG: "1"
+  DO_NOT_TRACK: "1"
+
+jobs:

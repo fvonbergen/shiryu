@@ -1,0 +1,35 @@
+name: "{{ module }} {{ function }}"
+description: "Runs {{ module }} {{ function }} function on a project"
+
+inputs:
+  {% for input in inputs|sort(attribute="name") %}
+  {{ input.name}}:
+    description: "{{ input.description }}"
+    {% if input.required is not none %}
+    required: {{ input.required }}
+    {% endif %}
+    {% if input.default is not none %}
+    default: "{{ input.default }}"
+    {% endif %}
+  {% endfor %}
+
+runs:
+  using: "composite"
+  steps:
+    {% for step in steps %}
+    - id: {{ step.id }}
+      name: {{ step.name }}
+      uses: {{ step.uses }}
+      {% if step.env|length != 0 %}
+      env:
+        {% for step_env in step.env %}
+        {{ step_env.name }}: {{ step_env.value }}
+        {% endfor %}
+      {% endif %}
+      {% if step.with_|length != 0 %}
+      with:
+        {% for step_with_ in step.with_ %}
+        {{ step_with_.name }}: {{ step_with_.value }}
+        {% endfor %}
+      {% endif %}
+    {% endfor %}

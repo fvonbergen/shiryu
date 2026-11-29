@@ -1,0 +1,11 @@
+include:
+  - local: ".gitlab/stages/deploy.yml"
+  - local: ".gitlab/stages/publish.yml"
+  - local: ".gitlab/stages/quality.yml"
+  - local: ".gitlab/stages/release.yml"
+
+stages:
+  - deploy
+  - publish
+  - quality
+  - release
