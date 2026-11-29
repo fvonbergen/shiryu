@@ -1,15 +1,53 @@
 [project]
 name = "shiryu"
-version = "0.1.0"
-requires-python = ">=3.14"
+version = "0.0.0"
+description = "A Python SDK for programming languages."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+  { name = "von Bergen, Federico", email = "federicovonbergen@gmail.com" },
+]
+maintainers = [
+  { name = "von Bergen, Federico", email = "federicovonbergen@gmail.com" },
+]
+keywords = []
+# python3.11 - https://docs.python.org/3/whatsnew/3.11.html
+# - tomllib: Support for Parsing TOML in the Standard Library
+# - Added StrEnum
+# python3.12 - https://docs.python.org/3/whatsnew/3.12.html
+# - Add pathlib.Path.walk()
+# - New type parameter syntax and the type statement
+requires-python = ">=3.12"
+# NOTE: Match items below to [project].requires-python.
+classifiers = [
+  "Development Status :: 3 - Pre-Alpha",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
 dependencies = [
   "dagger-io==1.0.0-beta.32",
   "dagger-clients-core==1.0.0-beta.32",
   # >= 3.0.0: jinja is usable after version 3.0.0. Before that version throws: `ImportError: cannot
   #   import name 'soft_unicode' from 'markupsafe'`
   "jinja2>=3.0.0",
-  "packaging>=14.0",
+  # https://github.com/pypa/packaging/blob/main/CHANGELOG.rst#232---2023-10-01
+  # >= 23.2: Introduce the validate keyword parameter to utils.normalize_name()
+  "packaging>=23.2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/fvonbergen/shiryu"
+Repository = "https://github.com/fvonbergen/shiryu"
+Issues = "https://github.com/fvonbergen/shiryu/issues"
+Changelog = "https://github.com/fvonbergen/shiryu/blob/main/CHANGELOG.md"
+
+[dependency-groups]
 
 [build-system]
 requires = ["uv_build>=0.8.4,<0.14.0"]

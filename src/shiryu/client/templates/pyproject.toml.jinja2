@@ -1,0 +1,43 @@
+[project]
+name = "{{ project_name }}"
+version = "{{ project_version }}"
+description = ""
+readme = "{{ readme_file_name }}"
+license = "{{ license }}"
+license-files = ["{{ license_file_name }}"]
+authors = [
+  {% for project_author in project_authors | sort(attribute="name") %}
+  { name = "{{ project_author.name }}", email = "{{ project_author.email }}" },
+  {% endfor %}
+]
+maintainers = [
+  {% for project_author in project_authors | sort(attribute="name") %}
+  { name = "{{ project_author.name }}", email = "{{ project_author.email }}" },
+  {% endfor %}
+]
+keywords = []
+requires-python = ">={{ requires_python }}"
+# NOTE: Match items below to [project].requires-python.
+classifiers = [
+  "Development Status :: 1 - Planning",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  {% for major, group in python_versions | sort(attribute="release") | groupby('release.0') %}
+  "Programming Language :: Python :: {{ major }}",
+  {% for version in group | sort(attribute="release") %}
+  "Programming Language :: Python :: {{ version }}",
+  {% endfor %}
+  {% endfor %}
+]
+dependencies = []
+
+[project.urls]
+# Homepage = ""
+# Repository = ""
+# Issues = ""
+# Changelog = ""
+
+[dependency-groups]
+{% for dependency_group in dependency_groups | sort(attribute="name") %}
+{{ dependency_group.name }} = [{% if dependency_group.specifiers | length !=0 %}"{{ dependency_group.specifiers | sort | join('", "') }}"{% endif %}]
+{% endfor %}
