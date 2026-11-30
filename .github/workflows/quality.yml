@@ -11,3 +11,17 @@ env:
   DO_NOT_TRACK: "1"
 
 jobs:
+  tester_unit_report:
+    name: Tester unit-report
+    runs-on: ubuntu-latest
+    steps:
+      - id: check_out_code
+        name: Check out code
+        uses: actions/checkout@v7.0.1
+      - id: tester_unit_report
+        name: Tester unit-report
+        uses: "./.github/actions/tester_unit_report"
+        with:
+          dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          sdk_git_ref_name: "main"
+          platform: "linux/amd64"
