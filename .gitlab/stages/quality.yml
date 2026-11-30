@@ -1,1 +1,7 @@
 include:
+  - local: ".gitlab/jobs/.tester_unit_report.yml"
+
+quality Tester unit-report:
+  extends: .tester_unit_report
+  stage: quality
+  needs: []

@@ -1,0 +1,13 @@
+[run]
+branch = True
+source = src
+omit =
+  # Coverage.py currently lacks reliable plugin support for Jinja2 templates.
+  *.jinja2
+
+[report]
+fail_under = 90
+show_missing = True
+
+[xml]
+output = coverage.xml
