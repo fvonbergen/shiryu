@@ -48,6 +48,12 @@ starts the engine as a container on your container runtime (usually Docker) and 
 through an API. Every step of a workflow (installing dependencies, running a linter, building a
 package) runs in a container created by the engine.
 
+To install dagger CLI you should run:
+
+```console
+ curl -fsSL https://dl.dagger.io/dagger/install.sh | DAGGER_VERSION=1.x.y-beta.z BIN_DIR=$HOME/.local/bin sh
+```
+
 You can see which engine your CLI uses with `dagger version`:
 
 ```console
@@ -66,68 +72,90 @@ generated GitHub actions, as shown in [What is Shiryu?](what-is-shiryu.md#local-
 ### Modules and functions
 
 A **module** is a package of automation code. A module exposes **functions**, and each function is
-a typed operation such as "lint the code" or "run the unit tests". Modules can be written in Python,
-Go, TypeScript and other languages through Dagger SDKs.
+a typed operation such as "lint the code", "run the unit tests" or "run something useful for the
+project". Modules can be written in Python, Go, TypeScript and other languages through Dagger SDKs.
 
 Shiryu is a Dagger module written in Python. Inside Shiryu, a function looks like a regular Python
 method with a decorator. This is the real definition of the type checker function, from
 `src/shiryu/sdk/python/modules/checker.py`:
 
 ```python
-@dagger.function(doc="Run tests in the project of the provided source Directory.")
+@dagger.function(doc="Run type checks in the project of the provided source Directory.")
 @dagger.check
-async def unit(
+async def check(
     self, *, platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT
 ) -> None:
     ...
 ```
 
 Dagger turns that method into a command you can call from the CLI. Function names and arguments
-are converted to kebab case. Run from a clone of the Shiryu repository (`--load-module=.`
-loads the module in the current directory):
-
-```bash
-dagger api call --load-module=. python tester unit
-```
-
-The function's `doc` and its typed arguments become the command's help text:
+are converted to kebab case. The general shape is:
 
 ```console
-$ dagger api call --load-module=. python checker check --help
-Run type checks in the project of the provided source Directory.
-
-USAGE
-  dagger api call python checker check [arguments] <function>
-
-...
-
-ARGUMENTS
-      --platform Platform   Platform config OS and architecture in a
-                            Container (default linux/amd64)
+$ dagger api call <module> <object> <function>
 ```
 
-Functions can return other objects, and you chain calls by writing them one after the other. In
-the command above, `python` returns the Python SDK object, `checker` returns the checker module and
-`check` runs the check. This chaining is how you navigate Shiryu from the command line.
+A module's documentation and typed arguments become the command's help text:
 
-### Core types
+```console
+$ dagger api call <module> <object> <function> --help
+```
 
-Dagger functions pass a few core types between each other. You will see these names in Shiryu's
-help output and in its API reference:
+Functions can return other objects, so calls are chained by writing one function after another.
+For example, `object` can return a module object and `function` can run one operation on it.
 
-| Type        | What it represents                                                        |
-|-------------|---------------------------------------------------------------------------|
-| `Container` | A container image plus the commands run in it.                            |
-| `Directory` | A directory tree, such as your project source or a build output.          |
-| `File`      | A single file.                                                            |
-| `Secret`    | A sensitive value (token, password) that is never written to logs.        |
-| `Service`   | A long-running container with open ports, such as a Jupyter server.       |
-| `Changeset` | The difference between two directories: files added, modified, removed.   |
+#### Minimal CLI example
 
-`Changeset` deserves a special mention. Functions that *change* your project, for example
-Shiryu's code formatter or project initializer, do not write to your disk directly. They return a
-`Changeset`, and the CLI shows you the changes and lets you apply them. Nothing in your working
-tree is modified without you seeing it first.
+Dagger exposes core containers directly. The following command starts an Alpine container, runs
+`echo hello` inside it, and prints the standard output:
+
+```console
+$ dagger -m core api call container \
+    from --address=alpine:3.20 \
+    with-exec --args=echo,hello \
+    stdout
+hello
+```
+
+Each function builds on the result of the previous one:
+
+- `container` creates a container.
+- `from` selects the Alpine image.
+- `with-exec` adds the command to run.
+- `stdout` returns the command's output.
+
+#### Minimal module example
+
+A small Dagger module can define the same operation in Python:
+
+```python
+import dagger
+
+
+@dagger.object_type
+class Hello:
+    @dagger.function
+    async def greet(self) -> str:
+        return await (
+            dagger.container()
+            .from_("alpine:3.20")
+            .with_exec(["echo", "hello"])
+            .stdout()
+        )
+```
+
+Initialize a Python module with:
+
+```console
+$ dagger init --sdk=python
+```
+
+Dagger then exposes `greet` as a typed CLI function that can be inspected and called:
+
+```console
+$ dagger call hello greet
+hello
+```
 
 ### Caching
 
@@ -140,63 +168,8 @@ much faster.
 ### The workspace
 
 When you run a `dagger` command inside a project, that project directory is the **workspace**.
-Shiryu reads your project from the workspace, honouring your `.gitignore`, so ignored files such as
-`.venv/` or build outputs are never sent to the engine.
+Modules (e.g. Shiryu) reads your project from the workspace.
 
-## The commands you will use
-
-Shiryu's documentation uses a small set of `dagger` commands:
-
-| Command           | Purpose                                                                       |
-|-------------------|-------------------------------------------------------------------------------|
-| `dagger api call` | Call any function of a module, e.g. `dagger api call python tester unit`.     |
-| `dagger check`    | Run every function marked as a *check* (linters, type checks, tests, audits). |
-| `dagger generate` | Run the module's generators. Shiryu uses it to initialize a project.          |
-| `dagger version`  | Print the CLI and engine versions.                                            |
-
-Two options and one environment variable appear in almost every example:
-
-| Option or variable   | Effect                                                                     |
-|----------------------|----------------------------------------------------------------------------|
-| `--progress=plain`   | Prints the log as plain text instead of the interactive terminal view.     |
-| `--load-module=<ref>`| Selects the module: a local path (`.`) or a Git URL.                       |
-| `DO_NOT_TRACK=1`     | Disables Dagger's anonymous usage telemetry.                               |
-
-Use `--progress=plain` in CI, when piping output, or whenever you want to read the full log.
-Shiryu sets `DO_NOT_TRACK=1` in every CI pipeline it generates, and the examples in this
-documentation use it too.
-
-### A complete example
-
-Putting it together, this command runs Shiryu's type checker on the project in the current
-directory, loading Shiryu straight from GitHub:
-
-```bash
-DO_NOT_TRACK=1 dagger                                         \
-  --progress=plain                                            \
-  api                                                         \
-    call                                                      \
-      --load-module=https://github.com/fvonbergen/shiryu.git  \
-      python                                                  \
-        checker                                               \
-          check
-```
-
-Read it from top to bottom:
-
-1. `DO_NOT_TRACK=1` turns telemetry off for this command.
-2. `--progress=plain` asks for a plain text log.
-3. `api call` calls a function.
-4. `--load-module=…` loads Shiryu from its Git repository.
-5. `python checker check` navigates to the Python SDK, then the checker module, then the `check`
-   function.
-
-## Dagger Cloud
-
-[Dagger Cloud](https://dagger.io/cloud) is an optional web service that stores the traces of your
-runs, so you can inspect every step of a pipeline in a browser. Dagger reads its token from the
-`DAGGER_CLOUD_TOKEN` environment variable. The CI pipelines generated by Shiryu expect a secret
-with that name; locally it is not required.
 
 ## Why Shiryu builds on Dagger
 
