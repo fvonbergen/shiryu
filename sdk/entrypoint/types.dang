@@ -4,6 +4,20 @@ type ModuleTypes {
   pub all: [TypeDef!]! {
     [
       typeDef.withObject("DaggerBase", description: "DaggerBase class."),
+      typeDef.withObject("Tester", description: "Python SDK tester.")
+        .withFunction(
+          function("unit", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
+            .withDescription("Run unit tests in the project.")
+            .withCheck
+            .withArg("keyword", typeDef.withOptional(true).withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Run tests that match substring expression", defaultValue: ("null" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("unit_report", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Run unit tests and return a report for the project.")
+            .withArg("keyword", typeDef.withOptional(true).withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Run tests that match substring expression", defaultValue: ("null" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        ),
       typeDef.withObject("Shiryu", description: "Shiryu class.")
         .withFunction(
           function("generate", typeDef.withObject("Changeset"))
@@ -13,6 +27,10 @@ type ModuleTypes {
             .withArg("is_update", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "Whether to update project directory files or not", defaultValue: ("false" :: Dagger.JSON!))
             .withArg("scm", typeDef.withListOf(typeDef.withEnum("SCM", description: "SCM options.")), description: "Project Source Code Management (SCM) list to be targeted or configured", defaultValue: ("[\"GITLAB\"]" :: Dagger.JSON!))
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("tester", typeDef.withObject("Tester"))
+            .withDescription("Python SDK tester.")
         )
         .withConstructor(
           function("", typeDef.withObject("Shiryu"))

@@ -20,6 +20,7 @@ requires-python = ">={{ requires_python }}"
 # NOTE: Match items below to [project].requires-python.
 classifiers = [
   "Development Status :: 1 - Planning",
+  "Framework :: Pytest",
   "Operating System :: OS Independent",
   "Programming Language :: Python",
   {% for major, group in python_versions | sort(attribute="release") | groupby('release.0') %}

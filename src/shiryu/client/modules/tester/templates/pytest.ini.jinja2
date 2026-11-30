@@ -1,0 +1,27 @@
+[pytest]
+# pytest
+python_files = {{ python_files }}
+pythonpath =
+  {% for path in pythonpath | sort %}
+  {{ path }}
+  {% endfor %}
+testpaths = {{ tests_path }}
+# pytest-asyncio
+asyncio_mode = strict
+asyncio_default_fixture_loop_scope = function
+# pytest addopts
+addopts =
+  # pytest
+  -vv
+  -ra
+  --strict-markers
+  --strict-config
+  --import-mode=importlib
+  # pytest-cov
+  --cov
+  --cov-report=term
+  --cov-report=xml
+  --cov-config={{ coveragerc_path }}
+  # pytest-xdist
+  --numprocesses=auto
+  --dist=load
