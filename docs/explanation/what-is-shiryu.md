@@ -2,9 +2,9 @@
 title: What is Shiryu?
 ---
 
-Shiryu is a cross-language SDK built as a [Dagger](https://dagger.io/) module. It gives your
-repository a standard structure and a standard set of developer commands (lint, type check, test,
-audit, build, document, release) that run **the same way on your machine and in CI**.
+Shiryu is [Dagger](https://dagger.io/) module. It gives your repository a standard structure
+and a standard set of developer commands (lint, type check, test, audit, build, document,
+release) that run **the same way on your machine and in CI**.
 
 If you have not used Dagger before, read [What is Dagger?](what-is-dagger.md) first. This page
 assumes you know what a Dagger module and a Dagger function are.
