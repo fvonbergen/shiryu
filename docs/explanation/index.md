@@ -40,8 +40,7 @@ they learn, and apply them differently depending on the software component:
    deliver updates.
 
 Quality, security, and delivery practices cut across these phases. They are not a single tool or
-one final gate. The R&D methodology focuses on software delivery rather than attempting to define
-every enterprise or cross-departmental process.
+one final gate.
 
 ## Why use Dagger?
 
