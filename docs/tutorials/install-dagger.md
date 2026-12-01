@@ -19,7 +19,7 @@ first. It is not required to follow this tutorial.
 
 You need:
 
-- **A computer running Linux, macOS or Windows.** 
+- **A computer running Linux, macOS or Windows.**
 - **A terminal.**
 - **An internet connection.**
 
