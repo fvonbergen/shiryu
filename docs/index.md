@@ -54,5 +54,6 @@ factual specifications, API schemas, and technical descriptions for lookup.
 - [**Explanation**](./explanation/index.md): Understanding-oriented discussion. Examples: high-level
 architecture, background context, and design trade-offs.
 
-Before adding new documentation, consult the template file in the target directory for writing rules
-and structural conventions.
+When adding a page, choose the section based on what the reader needs: learn a workflow, complete
+a task, look up technical facts, or understand the reasons behind a design. The section indexes
+describe their purpose and link to the available content.
