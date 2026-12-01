@@ -216,6 +216,8 @@ git add -A
 git commit -m "chore: initialize project with shiryu"
 ```
 
+Alternatively, run `uv run cz commit` to create the commit with Commitizen's interactive prompts.
+
 The message follows the **Conventional Commits** format, `<type>: <description>`. Shiryu checks
 every commit message, and it also uses them to build the changelog when you release. The most
 common types are:
@@ -311,6 +313,8 @@ You have two ways forward.
 
     ```bash
     dagger check "dag://?check=shiryu/python/linter/lint-vcs"
+    # or
+    dagger check --check=lint-vcs
     ```
 
     ```plaintext

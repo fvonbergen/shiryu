@@ -24,9 +24,6 @@ It also helps to set the two environment variables from that tutorial, so the ou
 export DO_NOT_TRACK=1 DAGGER_NO_NAG=1
 ```
 
-`export` only affects the terminal where you run it. If you added the line to `~/.bashrc` or
-`~/.zshrc` during the installation, it is already set.
-
 ## Step 1: create a playground folder
 
 Dagger always works on a **workspace**: the folder you are in when you run a command. Create an
@@ -138,7 +135,7 @@ Options like `-s` and `--progress` go right after `dagger`, before `api call`.
 So far you used Dagger's built-in functions (`-m core`). Now load **Shiryu**, a Dagger module, and
 use its functions instead.
 
-Modules are loaded with `--load-module`, followed by where the module lives. To avoid typing
+Modules are loaded with `--load-module` (or `-m`), followed by where the module lives. To avoid typing
 the full address every time, save it in a variable:
 
 ```bash

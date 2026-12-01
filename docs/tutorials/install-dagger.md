@@ -9,7 +9,7 @@ check that it worked before you move on.
 By the end you will have:
 
 - a container runtime (Docker) running on your computer;
-- the `dagger` command installed, at the same version that Shiryu uses in CI;
+- the `dagger` command installation
 - the Dagger engine started for the first time.
 
 If you want to know *why* Shiryu needs Dagger, read [What is Dagger?](../explanation/what-is-dagger.md)
@@ -19,37 +19,15 @@ first. It is not required to follow this tutorial.
 
 You need:
 
-- **A computer running Linux or macOS.** On Windows, install
-  [WSL 2](https://learn.microsoft.com/windows/wsl/install) and follow the Linux steps inside it.
-- **A terminal.** On Linux it is usually called *Terminal* or *Konsole*. On macOS, open
-  *Terminal* from *Applications > Utilities*.
-- **An internet connection.** The first runs download container images.
-- **About 5 GB of free disk space** for container images and caches.
-
-### How to read the commands in this documentation
-
-Commands you type are shown in a block like this one:
-
-```bash
-echo "hello"
-```
-
-When it is useful to know what the terminal prints back, the *output* follows in a separate
-block. You do not type it:
-
-```plaintext
-hello
-```
-
-- Type or paste each line of a command block into your terminal and press Enter.
-- A `\` at the end of a line means the command continues on the next line. Copy the whole block,
-  including the `\`, and paste it at once.
-- Every code block has a copy button in its top right corner.
+- **A computer running Linux, macOS or Windows.** 
+- **A terminal.**
+- **An internet connection.**
 
 ## Step 1: install a container runtime
 
 Dagger runs every task inside a container, so it needs a *container runtime* on your computer.
-The most common one is Docker.
+The most common one is Docker, this tutorial will run with Docker, but you can use podman or
+you own host.
 
 1. Install Docker by following the official guide for your system:
    [Docker Engine](https://docs.docker.com/engine/install/) on Linux, or
@@ -75,7 +53,8 @@ can continue.
 
 If you see `permission denied`, you skipped the log out and log in part of step 3. If you see
 `Cannot connect to the Docker daemon`, Docker is installed but not running: start Docker Desktop
-(macOS) or run `sudo systemctl start docker` (Linux).
+(macOS) or run `sudo systemctl start docker` (Linux) or follow
+[Docker documentation](https://docs.docker.com/engine/install/linux-postinstall/).
 
 ## Step 2: find out which Dagger version to install
 
