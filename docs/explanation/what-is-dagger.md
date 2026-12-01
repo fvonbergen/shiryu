@@ -17,10 +17,10 @@ The two versions drift apart. A check that passes on your laptop fails in CI bec
 tool version, a missing system package or an environment variable nobody documented. Debugging it
 means pushing commits and waiting for the pipeline.
 
-Dagger removes the duplication. Automation is written **once, as code**, and it always runs
-**inside containers** managed by the Dagger engine. Your laptop and the CI runner execute exactly
-the same steps, with the same images and the same tool versions, so a green run locally means a
-green run in CI.
+Dagger helps reduce the duplication. Automation is written **once, as code**, and runs
+**inside containers** managed by the Dagger engine. Local development and CI can invoke the same
+workflow, reducing differences in how checks are defined. Results can still differ when inputs,
+credentials, platforms, external services, or runtime versions differ.
 
 ## How Dagger works
 
@@ -43,16 +43,13 @@ green run in CI.
 
 ### The engine
 
-The **Dagger engine** does the actual work. The first time you run a `dagger` command, the CLI
-starts the engine as a container on your container runtime (usually Docker) and talks to it
-through an API. Every step of a workflow (installing dependencies, running a linter, building a
-package) runs in a container created by the engine.
+The **Dagger engine** does the actual work. The first time you run a command that needs the
+engine, the CLI starts it as a container on your container runtime (usually Docker) and talks to
+it through an API. Workflow steps such as installing dependencies, running a linter, and building
+a package run in containers created by the engine.
 
-To install dagger CLI you should run:
-
-```console
- curl -fsSL https://dl.dagger.io/dagger/install.sh | DAGGER_VERSION=1.x.y-beta.z BIN_DIR=$HOME/.local/bin sh
-```
+For installation instructions and the Dagger version used by Shiryu, see
+[Install Dagger](../tutorials/install-dagger.md).
 
 You can see which engine your CLI uses with `dagger version`:
 
@@ -65,9 +62,9 @@ platform:    linux/amd64
 runner-host: image://registry.dagger.io/engine:v1.x.y
 ```
 
-The `runner-host` line shows the engine image that was started for you. Use the same Dagger
-version that Shiryu uses in its CI pipelines; you can find it in the `version` input of the
-generated GitHub actions, as shown in [What is Shiryu?](what-is-shiryu.md#local-runs-mirror-ci).
+The `runner-host` line shows the engine image that was started for you. The CLI and engine
+versions can affect behavior, so use the version pinned by Shiryu's CI when working on a Shiryu
+project. The installation tutorial shows where to find it.
 
 ### Modules and functions
 
@@ -76,8 +73,8 @@ a typed operation such as "lint the code", "run the unit tests" or "run somethin
 project". Modules can be written in Python, Go, TypeScript and other languages through Dagger SDKs.
 
 Shiryu is a Dagger module written in Python. Inside Shiryu, a function looks like a regular Python
-method with a decorator. This is the real definition of the type checker function, from
-`src/shiryu/sdk/python/modules/checker.py`:
+method with a decorator. This abbreviated extract of the type checker function is from
+`src/shiryu/sdk/python/modules/checker.py`; imports and surrounding class context are omitted:
 
 ```python
 @dagger.function(doc="Run type checks in the project of the provided source Directory.")
@@ -88,21 +85,28 @@ async def check(
     ...
 ```
 
-Dagger turns that method into a command you can call from the CLI. Function names and arguments
-are converted to kebab case. The general shape is:
+Dagger exposes module functions through its CLI, converting function names and arguments to kebab
+case. The command depends on how the module is being used:
 
-```console
-$ dagger api call <module> <object> <function>
+```bash
+# Load a module for this call:
+dagger api call --load-module=<module-source> <object> <function>
+
+# Call a module already installed in the current workspace:
+dagger api call <module-name> <object> <function>
 ```
 
-A module's documentation and typed arguments become the command's help text:
+For example, load Shiryu for one call or call its installed workspace module:
 
-```console
-$ dagger api call <module> <object> <function> --help
+```bash
+dagger api call \
+    --load-module=https://github.com/fvonbergen/shiryu.git \
+    python linter lint-code --help
+dagger api call shiryu python linter lint-code --help
 ```
 
-Functions can return other objects, so calls are chained by writing one function after another.
-For example, `object` can return a module object and `function` can run one operation on it.
+The `--help` output describes the function and its typed arguments. Functions can also return
+objects whose functions can be called in the same chain.
 
 #### Minimal CLI example
 
@@ -144,13 +148,14 @@ class Hello:
         )
 ```
 
-Initialize a Python module with:
+From an empty directory, initialize a Python module:
 
-```console
-$ dagger init --sdk=python
+```bash
+dagger init --sdk=python
 ```
 
-Dagger then exposes `greet` as a typed CLI function that can be inspected and called:
+In the generated `main.py` entrypoint, replace the example object with the `Hello` class above.
+From that module directory, Dagger exposes `greet` as a typed CLI function:
 
 ```console
 $ dagger call hello greet
@@ -168,14 +173,14 @@ much faster.
 ### The workspace
 
 When you run a `dagger` command inside a project, that project directory is the **workspace**.
-Modules (e.g. Shiryu) reads your project from the workspace.
-
+A module (such as Shiryu) reads your project from the workspace.
 
 ## Why Shiryu builds on Dagger
 
-**One definition, every environment.** Shiryu defines each step (lint, test, build, release) once
-as a Dagger function. The GitHub Actions and GitLab CI files that Shiryu generates are thin
-wrappers that call those same functions, so local runs and CI runs cannot drift apart.
+**One definition, multiple environments.** Shiryu defines each step (lint, test, build, release)
+once as a Dagger function. The GitHub Actions and GitLab CI files that Shiryu generates call
+those same functions that developers can run locally. Reusing the workflow reduces drift in its
+definition, though inputs and execution environments may still differ.
 
 **Isolation over convenience.** Every step runs in a container instead of your local Python
 environment. The cost is a slower first run, while images and caches are downloaded. The benefit

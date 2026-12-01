@@ -2,9 +2,10 @@
 title: What is Shiryu?
 ---
 
-Shiryu is [Dagger](https://dagger.io/) module. It gives your repository a standard structure
-and a standard set of developer commands (lint, type check, test, audit, build, document,
-release) that run **the same way on your machine and in CI**.
+Shiryu is a [Dagger](https://dagger.io/) module. It gives your repository a standard structure
+and a standard set of developer commands (lint, type check, test, audit, build, document, release)
+that can be invoked locally and from CI. Reusing the same functions reduces workflow drift, while
+differences in inputs or environments can still affect results.
 
 If you have not used Dagger before, read [What is Dagger?](what-is-dagger.md) first. This page
 assumes you know what a Dagger module and a Dagger function are.
@@ -25,8 +26,8 @@ learn. Shiryu makes these decisions once and applies them to any project that us
   documentation skeleton and the CI pipelines.
 - **Standard commands.** Each task is a Dagger function with the same name in every project:
   `python linter lint-code`, `python tester unit`, `python releaser release`, and so on.
-- **Local runs that mirror CI.** The generated CI pipelines call exactly the same functions you
-  run locally.
+- **Local runs that mirror CI.** The generated CI pipelines call the same functions you can run
+  locally.
 
 ## Local runs mirror CI
 
@@ -67,8 +68,8 @@ CLI:
 --8<-- ".gitlab/jobs/.dagger.yml"
 ```
 
-All of them call `python tester unit`. CI adds nothing of its own: it installs Dagger, checks
-out the code and calls the function. If the tests pass locally, they pass in CI.
+All of them call `python tester unit`. CI invokes the same function, though its inputs,
+environment, and external services may differ from a local run.
 
 ## How Shiryu is organized
 
