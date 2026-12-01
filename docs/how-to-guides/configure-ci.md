@@ -6,8 +6,9 @@ This guide shows how to get the CI pipelines that Shiryu generates running on Gi
 GitLab CI: which secrets to create, what to check in the generated files, and how to tell that
 everything works.
 
-The pipelines call the same functions that you run on your computer, so a check that passes
-locally passes in CI too.
+The pipelines call the same Shiryu functions that you can run locally. Reusing the same
+functions reduces workflow drift, but results can still differ if inputs, credentials, platforms,
+or external services differ.
 
 ## Before you start
 
@@ -51,8 +52,10 @@ Both hosts get the same four stages:
 | `publish` | A version tag (`v1.2.3`) is pushed  | `builder publish`               |
 | `deploy`  | A push to `main` or a version tag   | `documenter document` and Pages |
 
-The checks of `quality` are `linter lint-code`, `linter lint-documentation`, `linter lint-vcs`,
-`checker check`, `tester unit`, `auditor audit`, `builder test` and `documenter document`.
+The `quality` stage runs one job for each of these functions: `linter lint-code`,
+`linter lint-documentation`, `linter lint-vcs`, `checker check`, `tester unit`, `auditor audit`,
+`builder test` and `documenter document`. Only functions marked as checks are included in
+`dagger check`; the unit-test and documentation jobs are run separately by CI.
 
 Each job installs Dagger, loads Shiryu from its repository and calls one function, for example:
 
@@ -178,8 +181,9 @@ GitLab, if they are protected, check that your version tags are protected too.
 **`release` fails with `403`.** `AUTH_TOKEN` cannot push to the repository. See
 [Release a new version](release.md#create-a-token).
 
-**A job behaves differently from your computer.** CI uses `linux/amd64`. Run the same function
-locally with `--platform=linux/amd64`. See [Choose a platform](choose-platform.md).
+**A job behaves differently from your computer.** CI uses `linux/amd64`. To compare behavior on
+the same container platform, run the function locally with `--platform=linux/amd64`. Other
+differences, such as inputs, credentials, or external services, can still affect the result.
 
 ## Related
 

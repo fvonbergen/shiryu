@@ -24,39 +24,30 @@ ty checks both `src/` and `tests/`, as configured in `ty.toml`.
 
 ## Read a type error
 
-Take this function, which tries to add `1` to a string:
+Take this function, which tries to add `1` to an uppercase string:
 
 ```python
 def shout(name: str) -> str:
-    """Greet loudly.
-
-    Args:
-        name: Name of the person.
-
-    Returns:
-        The greeting in upper case.
-    """
-    return greet(name).upper() + 1
+    return name.upper() + 1
 ```
 
-The check fails and shows where and why:
+The check fails because `name.upper()` returns a string and `1` is an integer. The output points
+to the unsupported addition:
 
 ```plaintext
   ┃ error[unsupported-operator]: Unsupported `+` operation
-  ┃   --> src/hello_shiryu/greeting.py:37:12
+  ┃   --> src/hello_shiryu/greeting.py:2:12
   ┃    |
-  ┃ 37 |     return greet(name).upper() + 1
-  ┃    |            -------------------^^^-
-  ┃    |            |                     |
-  ┃    |            |                     Has type `Literal[1]`
-  ┃    |            Has type `str`
+  ┃  2 |     return name.upper() + 1
+  ┃    |            ------------^^^-
   ┃
   ┃ Found 1 diagnostic
 ```
 
 - The first line gives the rule (`unsupported-operator`) and a summary.
 - `-->` gives the file, line and column.
-- The drawing under the code shows the type of each side of the operation.
+- The diagnostic reports that this operation cannot combine the `str` returned by
+  `name.upper()` with the integer literal `1`.
 
 Look up any rule in the [ty rules reference](https://docs.astral.sh/ty/reference/rules/).
 

@@ -59,8 +59,8 @@ If you see `permission denied`, you skipped the log out and log in part of step 
 ## Step 2: find out which Dagger version to install
 
 Dagger evolves quickly, and Shiryu is tested against one specific version. Always install the
-**same version that Shiryu uses in its CI pipelines**, so that your computer and CI behave
-exactly the same.
+**same version that Shiryu uses in its CI pipelines** to reduce version-related differences
+between local runs and CI.
 
 The version is written in the CI files that Shiryu generates. This is the GitLab CI job that
 installs Dagger, included here directly from the Shiryu repository so it is always up to date:
@@ -226,8 +226,9 @@ at the version given in `version:`. This is one of the actions Shiryu generates:
 --8<-- ".github/actions/tester_unit/action.yml"
 ```
 
-Because both pipelines pin the same version you just installed, a command that works on your
-computer works the same way in CI.
+Both pipelines pin the same Dagger version you just installed, which helps keep local and CI
+execution consistent. Other differences, such as inputs, credentials, platforms, or external
+services, can still affect results.
 
 ## Updating or removing Dagger
 

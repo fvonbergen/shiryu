@@ -50,8 +50,8 @@ You get two files in `dist/<platform>/`:
 The version in the file names comes from `version` in `pyproject.toml`. To change it, release a
 new version as described in [Release a new version](release.md); do not edit it by hand.
 
-The files are placed in a folder per platform, so builds for different platforms do not mix.
-See [Choose a platform](choose-platform.md).
+The files are placed in `dist/<platform>/`, so builds for different platforms do not mix. The
+`--platform` argument selects the target platform; if omitted, Shiryu uses `linux/amd64`.
 
 ## Test that the package installs
 
@@ -116,4 +116,3 @@ See [Configure CI](configure-ci.md) for where to create them in GitHub and GitLa
 ## Related
 
 - [Release a new version](release.md)
-- [Choose a platform](choose-platform.md)

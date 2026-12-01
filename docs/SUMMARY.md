@@ -17,7 +17,6 @@
     * Build & Release
         * [Build and publish the package](how-to-guides/build-and-publish.md)
         * [Release a new version](how-to-guides/release.md)
-        * [Choose a platform](how-to-guides/choose-platform.md)
     * Docs
         * [Build and publish the documentation](how-to-guides/build-documentation.md)
         * [Audit docstrings with AI](how-to-guides/audit-docstrings-with-ai.md)

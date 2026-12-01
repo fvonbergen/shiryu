@@ -3,7 +3,7 @@ title: Run the project checks
 ---
 
 This guide shows how to run the checks that Shiryu provides: all at once, one by one, or all but
-some. Run them before every push: they are the same checks that CI runs.
+some. Run them before every push to get local feedback on the checks Shiryu defines.
 
 ## Before you start
 
@@ -44,6 +44,9 @@ python.linter.lintVcs            dag+check://shiryu/python/linter/lint-vcs
 
 Unit tests are not a check. Run them with `tester unit`, as explained in
 [Run unit tests](run-unit-tests.md).
+
+CI also runs unit tests and builds the documentation in separate jobs. Those tasks are not
+included in `dagger check`; see [Configure CI](configure-ci.md) for the full CI pipeline.
 
 ## Run all the checks
 
@@ -144,7 +147,8 @@ only way to pass arguments to it, such as `--platform`:
 dagger api call shiryu python linter lint-code --platform=linux/arm64
 ```
 
-See [Choose a platform](choose-platform.md).
+The `--platform` argument selects the container platform for that function. Shiryu defaults to
+`linux/amd64`; for example, use `linux/arm64` to run the function for ARM64.
 
 ## Related
 
