@@ -43,13 +43,14 @@ credentials, platforms, external services, or runtime versions differ.
 
 ### The engine
 
-The **Dagger engine** does the actual work. The first time you run a command that needs the
-engine, the CLI starts it as a container on your container runtime (usually Docker) and talks to
-it through an API. Workflow steps such as installing dependencies, running a linter, and building
-a package run in containers created by the engine.
+The **Dagger engine** does the actual work. The CLI starts it as a container on your container
+runtime (usually Docker) when a command first needs it, then talks to it through an API. The
+engine creates containers for workflow steps such as installing dependencies, running a linter,
+and building a package. It remains available between commands so later runs can reuse its build
+cache; Dagger manages its lifecycle for you.
 
-For installation instructions and the Dagger version used by Shiryu, see
-[Install Dagger](../tutorials/install-dagger.md).
+For installation instructions and the Dagger version used by Shiryu, see the
+[Install Dagger how-to guide](../how-to-guides/install-dagger.md).
 
 You can see which engine your CLI uses with `dagger version`:
 
@@ -62,9 +63,9 @@ platform:    linux/amd64
 runner-host: image://registry.dagger.io/engine:v1.x.y
 ```
 
-The `runner-host` line shows the engine image that was started for you. The CLI and engine
-versions can affect behavior, so use the version pinned by Shiryu's CI when working on a Shiryu
-project. The installation tutorial shows where to find it.
+The `runner-host` line identifies the engine image. The CLI and engine versions can affect
+behavior, so use the version pinned by Shiryu's CI when working on a Shiryu project. The
+installation guide shows where to find it.
 
 ### Modules and functions
 
@@ -127,40 +128,6 @@ Each function builds on the result of the previous one:
 - `from` selects the Alpine image.
 - `with-exec` adds the command to run.
 - `stdout` returns the command's output.
-
-#### Minimal module example
-
-A small Dagger module can define the same operation in Python:
-
-```python
-import dagger
-
-
-@dagger.object_type
-class Hello:
-    @dagger.function
-    async def greet(self) -> str:
-        return await (
-            dagger.container()
-            .from_("alpine:3.20")
-            .with_exec(["echo", "hello"])
-            .stdout()
-        )
-```
-
-From an empty directory, initialize a Python module:
-
-```bash
-dagger init --sdk=python
-```
-
-In the generated `main.py` entrypoint, replace the example object with the `Hello` class above.
-From that module directory, Dagger exposes `greet` as a typed CLI function:
-
-```console
-$ dagger call hello greet
-hello
-```
 
 ### Caching
 

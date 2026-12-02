@@ -19,7 +19,8 @@ You will learn how to:
 
 You need:
 
-- Dagger installed and working: see [Install Dagger](install-dagger.md).
+- Dagger installed and working: see the
+  [Install Dagger how-to guide](../how-to-guides/install-dagger.md).
 - The basics of `dagger api call`, `--help` and Changesets: see
   [Dagger basics](dagger-basics.md).
 - **Git**. Check it with `git --version`. If the command is not found, install it from

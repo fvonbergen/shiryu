@@ -2,9 +2,9 @@
 title: How-To Guides
 ---
 
-Use these guides to complete a specific task in a Shiryu project. They assume that Shiryu is
-already installed in the project; for a first-time walkthrough, start with
-[Your first Python project](../tutorials/first-python-project.md).
+## Environment and setup
+
+- [Install Dagger](install-dagger.md): install the CLI and start the engine.
 
 ## Quality
 

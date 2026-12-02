@@ -2,21 +2,21 @@
 title: Tutorials
 ---
 
-These tutorials take you from installing Dagger to creating and checking your first Python project
-with Shiryu. Each tutorial builds on the previous one and includes commands to run and ways to
-check your progress.
+These tutorials teach you to use Dagger and Shiryu by building on what you learn in each lesson.
+They include commands to run and ways to check your progress.
+
+Before starting, install Dagger by following the
+[Install Dagger how-to guide](../how-to-guides/install-dagger.md).
 
 ## Learning path
 
-1. **[Install Dagger](install-dagger.md):** Set up a container runtime and the Dagger CLI, then
-   verify that the engine works.
-2. **[Dagger basics](dagger-basics.md):** Run commands in containers, explore Shiryu's functions,
+1. **[Dagger basics](dagger-basics.md):** Run commands in containers, explore Shiryu's functions,
    and preview changes without applying them.
-3. **[Your first Python project](first-python-project.md):** Create a Git repository, generate a
+2. **[Your first Python project](first-python-project.md):** Create a Git repository, generate a
    Python project with Shiryu, run its checks, and practice fixing code and writing a unit test.
 
-Start with the first lesson if you are new to Dagger. Each tutorial lists its own prerequisites.
-The project tutorial also requires Git and a text editor; its Python tools run in containers.
+Start with Dagger basics if you are new to Dagger. Each tutorial lists its own prerequisites. The
+project tutorial also requires Git and a text editor; its Python tools run in containers.
 
 ## Learn more
 

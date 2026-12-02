@@ -16,9 +16,10 @@ By the end you will know how to:
 ## Before you start
 
 You need Dagger installed and working. If `dagger version` does not print a version yet, follow
-[Install Dagger](install-dagger.md) first.
+the [Install Dagger how-to guide](../how-to-guides/install-dagger.md) first.
 
-It also helps to set the two environment variables from that tutorial, so the output is shorter:
+It also helps to set the two environment variables from the installation guide, so the output is
+shorter:
 
 ```bash
 export DO_NOT_TRACK=1 DAGGER_NO_NAG=1
@@ -129,6 +130,52 @@ By default Dagger shows an interactive progress view while it works. Two options
   to a file. Shiryu's README uses it in its examples.
 
 Options like `-s` and `--progress` go right after `dagger`, before `api call`.
+
+## Optional: define a Dagger function
+
+The previous command used Dagger's built-in `container` function. You can also define functions
+in your own module. Create a separate folder so the playground stays available for the next steps:
+
+```bash
+mkdir -p ~/dagger-playground/hello-module
+cd ~/dagger-playground/hello-module
+dagger init --sdk=python
+```
+
+In the generated `main.py`, replace the example object with this `Hello` object:
+
+```python
+import dagger
+
+
+@dagger.object_type
+class Hello:
+    @dagger.function
+    async def greet(self) -> str:
+        return await (
+            dagger.container()
+            .from_("alpine:3.20")
+            .with_exec(["echo", "hello"])
+            .stdout()
+        )
+```
+
+Call the function from the module folder:
+
+```bash
+dagger call hello greet
+```
+
+```plaintext
+hello
+```
+
+The `@dagger.function` method is exposed as a Dagger function. Its return value comes from the
+container command. Return to the playground folder before continuing:
+
+```bash
+cd ~/dagger-playground
+```
 
 ## Step 5: load Shiryu
 
@@ -336,8 +383,8 @@ ends in `@feat/add-python-sdk` (or the branch your CI files use) with `echo $SHI
 **The command seems stuck.** The first run of a module or image downloads a lot of data. Run it
 with `--progress=plain` to see what Dagger is doing.
 
-**`docker` errors.** Dagger needs Docker running. See the troubleshooting section of
-[Install Dagger](install-dagger.md#troubleshooting).
+**`docker` errors.** Dagger needs Docker running. See the troubleshooting section of the
+[Install Dagger how-to guide](../how-to-guides/install-dagger.md#troubleshooting).
 
 ## Next steps
 

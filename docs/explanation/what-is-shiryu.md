@@ -93,60 +93,9 @@ shiryu                     the Dagger module
    design leaves room for others.
 3. **Modules** inside an SDK group functions around one concern: linting, testing, releasing…
 
-You can explore this tree with `--help` at any level. Asking the Python SDK for help lists its
-modules:
-
-```console
-$ dagger api call --load-module=. python --help
-USAGE
-  dagger api call python <function>
-
-AVAILABLE COMMANDS
-  auditor      Python SDK Security Auditor.
-  builder      Python SDK builder.
-  checker      Python SDK checker.
-  documenter   Python SDK documenter.
-  init         Returns a changeset to initialize a project with the SDK module
-               directory.
-  jupyter      Python SDK jupyter.
-  linter       Python SDK linter.
-  releaser     Python SDK Releaser.
-  tester       Python SDK tester.
-```
-
-## The Python SDK at a glance
-
-Each module wraps one or more well-known tools. You do not install any of them: they run inside
-containers managed by Dagger, at the versions Shiryu pins.
-
-| Module       | Functions                                    | Tools it runs                     |
-|--------------|----------------------------------------------|-----------------------------------|
-| `init`       | *(function itself)*                          | Generates the project files       |
-| `linter`     | `lint-code`, `fix-code`                      | Ruff (lint and format)            |
-| `linter`     | `lint-documentation`, `fix-documentation`    | PyMarkdown                        |
-| `linter`     | `lint-vcs`                                   | commit-check                      |
-| `checker`    | `check`                                      | ty (type checker)                 |
-| `tester`     | `unit`                                       | pytest                            |
-| `auditor`    | `audit`                                      | `uv audit` (dependency CVEs)      |
-| `builder`    | `build`, `test`, `publish`                   | Hatch, uv, Trivy (image scan)     |
-| `documenter` | `document`, `audit`                          | Zensical, an LLM through Dagger   |
-| `releaser`   | `release`, `dry-run`                         | Commitizen, the GitHub/GitLab API |
-| `jupyter`    | `service`, `changeset`                       | Jupyter                           |
-
-### Checks
-
-Some functions are marked as **checks**. They verify the project without changing it, and
-`dagger check` runs all of them at once:
-
-- `linter lint-code`, `linter lint-documentation`, `linter lint-vcs`
-- `checker check`
-- `auditor audit`
-- `builder test`
-
-### Functions that change your project
-
-Functions such as `init`, `linter fix-code` and `linter fix-documentation` return a Dagger
-`Changeset`. Dagger shows you the changes before anything is written to your working tree.
+The Python SDK's modules, functions, and underlying tools are listed in the
+[Python SDK reference](../reference/index.md#python-sdk-modules-and-functions). Their signatures
+and parameters are in the [generated API reference](../reference/api-reference/index.md).
 
 ## Requirements
 

@@ -11,6 +11,7 @@ site_author = "von Bergen, Federico"
 site_dir = "site"
 # site_url = "https://your-domain.com/" # Canonical URL for SEO and social preview cards
 docs_dir = "docs"
+extra_css = ["assets/stylesheets/diataxis-tabs.css"]
 
 # ==============================================================================
 # Theme & Appearance (Material for MkDocs)
