@@ -11,7 +11,14 @@ site_author = "von Bergen, Federico"
 site_dir = "site"
 # site_url = "https://your-domain.com/" # Canonical URL for SEO and social preview cards
 docs_dir = "docs"
-extra_css = ["assets/stylesheets/diataxis-tabs.css"]
+extra_css = [
+  "assets/stylesheets/diataxis-tabs.css",
+  "assets/vendor/asciinema-player/asciinema-player.css",
+]
+extra_javascript = [
+  "assets/vendor/asciinema-player/asciinema-player.min.js",
+  "assets/javascripts/terminal-recordings.js",
+]
 
 # ==============================================================================
 # Theme & Appearance (Material for MkDocs)
@@ -135,6 +142,10 @@ pygments_lang_class = true # Add CSS class for language name on code blocks
 
 # Enable advanced fenced code blocks (ASCII trees, diagrams, nested code)
 [project.markdown_extensions."pymdownx.superfences"]
+
+# Collapsible blocks for commands shown alongside terminal recordings
+[project.markdown_extensions.admonition]
+[project.markdown_extensions."pymdownx.details"]
 
 # Tabbed content blocks (`=== "Tab Title"`)
 [project.markdown_extensions."pymdownx.tabbed"]

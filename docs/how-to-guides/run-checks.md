@@ -13,6 +13,21 @@ some. Run them before every push to get local feedback on the checks Shiryu defi
 
 ## List the available checks
 
+The recording lists check names in the Shiryu repository, using `cut` to show only the first two
+columns. Its extra `python-sdk` check is specific to that repository; your checks may differ.
+
+<div class="terminal-recording" data-recording="../../assets/recordings/list-checks.cast">
+  <p>Terminal recording unavailable. Use the command below instead.</p>
+</div>
+
+??? note "Show and copy the recorded command"
+
+    ```bash
+    dagger check -l | cut -c1-45
+    ```
+
+To see all columns, run:
+
 ```bash
 dagger check -l
 ```
