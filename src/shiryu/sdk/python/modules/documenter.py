@@ -1,12 +1,11 @@
 """documenter module."""
 
-import json
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Annotated, Final, final
+from typing import Final, final
 
 import dagger
-from dagger_clients.core import Changeset, Container, Directory, core
+from dagger_clients.core import Changeset, Container, Directory
 from packaging.version import Version
 
 from ....utils.dagger.directory import directory_with_new_file
@@ -57,28 +56,6 @@ PROJECT_SITE_FOLDER: Final = "site"
 PROJECT_SITE_PATH: Final = PurePosixPath(PROJECT_SITE_FOLDER)
 PROJECT_SCRIPTS_FOLDER: Final = "scripts"
 PROJECT_SCRIPTS_PATH: Final = PurePosixPath(PROJECT_SCRIPTS_FOLDER)
-
-LMModelType = str
-LLMModelDaggerType = Annotated[LMModelType, dagger.Doc("LLM model used by the audit")]
-LLM_MODEL_DAGGER_DEFAULT: Final = "gpt-4.1"
-
-LLMProviderType = str
-LLMProviderDaggerType = Annotated[
-    LLMProviderType,
-    dagger.Doc('LLM provider used by the audit, e.g. "github-copilot", "google" or "anthropic"'),
-]
-LLM_PROVIDER_DAGGER_DEFAULT: Final = "github-copilot"
-
-TargetBranchType = str
-TargetBranchDaggerType = Annotated[
-    TargetBranchType,
-    dagger.Doc(
-        "Git ref to compare against (e.g. origin/main); only the Python files changed since "
-        "then are audited. Empty, audits every Python file"
-    ),
-]
-# TODO: change it to main or the default branch of the repository we decide
-TARGET_BRANCH_DAGGER_DEFAULT: Final = "feat/add-python-sdk"
 
 
 @final
@@ -471,100 +448,6 @@ class Documenter(PythonModule):
         exclude = []
         container = await self._exec_container(source, exclude, platform)
         return self.__document(container).changes(source)
-
-    @final
-    @dagger.function(doc="Audit source code docstrings.")
-    async def audit(
-        self,
-        *,
-        model: LLMModelDaggerType = LLM_MODEL_DAGGER_DEFAULT,
-        provider: LLMProviderDaggerType = LLM_PROVIDER_DAGGER_DEFAULT,
-        target_branch: TargetBranchDaggerType = TARGET_BRANCH_DAGGER_DEFAULT,
-        platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT,
-    ) -> str:
-        """Run LLM audit on source code docstrings.
-
-        Args:
-            model: The LLM model.
-            provider: The LLM provider.
-            target_branch: Git ref to compare against (e.g. main); only
-              the Python files changed since then are audited. Empty audits every Python file.
-            platform: The container platform.
-
-        Returns:
-            Audit report string.
-        """
-        exclude = []
-        workspace = await self._exec_container(self.source, exclude, platform)
-
-        # all of src/ or only the ones changed since `changed_since`.
-        files = [f"{PROJECT_SOURCE_CODE_FOLDER}/"]
-        if target_branch:
-            # TODO we can get only those methods that have changed instead of the whole file
-            #  to save LLM tokens.
-            changed = await workspace.with_exec(
-                [  #  Get only the Python files changed since `changed_since`
-                    "sh",
-                    "-c",
-                    'base=$(git merge-base "$1" HEAD) && '
-                    'git diff --name-only --diff-filter=d "$base" -- "$2" && '
-                    'git ls-files --others --exclude-standard -- "$2"',
-                    "sh",
-                    target_branch,
-                    f"{PROJECT_SOURCE_CODE_FOLDER}/*.py",  # src/*.py
-                ]
-            ).stdout()
-            files = sorted(set(changed.splitlines()))
-            if not files:
-                return json.dumps(
-                    {
-                        "summary": {"total_files": 0, "total_issues": 0, "health_score": 100},
-                        "issues": [],
-                    }
-                )
-        # Extract source code context before calling LLM
-        source_code_dump = await workspace.with_exec(
-            [  # Find all Python files and dump their contents with line numbers for LLM audit
-                "sh",
-                "-c",
-                'find "$@" -name "*.py" -exec echo "=== FILE: {} ===" \\; '
-                "-exec awk '{printf \"%d %s\\n\", FNR, $0}' {} \\;",
-                "sh",
-                *files,
-            ]
-        ).stdout()
-
-        # The fixed instructions go in the system prompt (a cachable prefix prompt)
-        # and only the source code dump goes in the user prompt.
-        documenter_audit_system_prompt_txt_template_mapping: Mapping = {
-            "project_src_path": PROJECT_SOURCE_CODE_FOLDER,
-        }
-        documenter_audit_system_prompt_txt_template = Template(
-            PYTHON_JINJA_ENVIRONMENT,
-            TemplateFile(Path("documenter_audit_system_prompt.txt")),
-            documenter_audit_system_prompt_txt_template_mapping,
-        )
-        documenter_audit_propmpt_txt_template_mapping: Mapping = {
-            "source_code_dump": source_code_dump,
-        }
-        documenter_audit_prompt_txt_template = Template(
-            PYTHON_JINJA_ENVIRONMENT,
-            TemplateFile(Path("documenter_audit_prompt.txt")),
-            documenter_audit_propmpt_txt_template_mapping,
-        )
-
-        system_prompt = documenter_audit_system_prompt_txt_template.contents
-        prompt = documenter_audit_prompt_txt_template.contents
-        report = await (
-            core()
-            .llm(model=model, provider=provider)
-            .with_system_prompt(system_prompt)
-            .with_prompt(prompt)
-            .loop()
-            .last_reply()
-        )
-
-        return report
 
 
 sdk_module: Final = Documenter

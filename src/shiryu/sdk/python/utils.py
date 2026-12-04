@@ -1,12 +1,21 @@
 """utils module."""
 
 import re
+from enum import StrEnum, unique
 
 from packaging.utils import canonicalize_name
 
 from ...sdk.common.module import ProjectNameType
 
 _PACKAGE_SANITIZER_PATTERN = re.compile(r"[-_.]+")
+
+
+@unique
+class SystemPrompts(StrEnum):
+    """System prompt identifiers."""
+
+    AUDITOR = "auditor"
+    AUDITOR_AGENT = "auditor_agent"
 
 
 def get_package_name_canonical(project_name: ProjectNameType) -> str:

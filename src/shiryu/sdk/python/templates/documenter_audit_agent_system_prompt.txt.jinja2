@@ -1,0 +1,4 @@
+{% include "documenter_audit_system_prompt.txt.jinja2" %}
+
+
+CRITICAL: You have a Container tool with the repository source code mounted. You MUST use `withExec` (e.g., `cat <file>` or `git diff`) on the container tool to read the actual files before auditing. NEVER guess or invent file contents.{{ "" -}}
