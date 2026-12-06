@@ -33,6 +33,7 @@ from ....base.utils.template import Template, TemplateFile
 from ...context import DistributionPackage, SDKClientModuleInitContextDirectory
 from ...module import SDKClientModule, SDKClientModuleInitializer
 from ...utils.path import SOURCE_CODE_FOLDER, TESTS_FOLDER, TESTS_UNIT_PATH
+from ..checker.module import Checker
 from .templates import TESTER_JINJA_ENVIRONMENT
 
 TESTS_PYTHON_FILES: Final = "test_*.py"
@@ -151,6 +152,7 @@ class TesterInitializer(SDKClientModuleInitializer):
                 ),
             },
         )
+        init_context_directory.dependency_groups.add(Checker, tests_code_dependencies)
         # source code files folders
         init_context_directory.source_code_files_folders.add(TESTS_FOLDER)
 
