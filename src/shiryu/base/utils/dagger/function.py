@@ -36,7 +36,8 @@ class DaggerBase:
         """
         workspace_address_uri = await ws.address()
         project_name = Path(unquote(urlparse(workspace_address_uri).path)).name
-        return cls(source=ws.directory("/", gitignore=True), project_name=project_name)
+        # NOTE: Type checkers cannot infer __init__ synthesized by @dagger.object_type.
+        return cls(source=ws.directory("/", gitignore=True), project_name=project_name)  # ty: ignore[unknown-argument]
 
 
 # Generic class type.

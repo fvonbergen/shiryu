@@ -29,6 +29,7 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
+  "Typing :: Typed",
 ]
 dependencies = [
   "dagger-io==1.0.0-beta.32",
@@ -48,6 +49,14 @@ Issues = "https://github.com/fvonbergen/shiryu/issues"
 Changelog = "https://github.com/fvonbergen/shiryu/blob/main/CHANGELOG.md"
 
 [dependency-groups]
+checker = [
+  "pytest-asyncio>=0.24.0",
+  "pytest>=7.4.0",
+  # https://github.com/astral-sh/ty/releases/tag/0.0.108
+  # >= 0.0.108: Replace mismatched-type-name with eight rules. In configuration, CLI flags, and
+  #   suppression comments, use the rule for each constructor you want to configure. (#29957)
+  "ty>=0.0.108",
+]
 documenter = ["mkdocstrings-python>=1.11.0", "zensical>=0.0.66"]
 tester = [
   "pytest-asyncio>=0.24.0",
