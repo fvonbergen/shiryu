@@ -1,0 +1,9 @@
+include:
+  - local: ".gitlab/jobs/.dagger.yml"
+
+.checker_check:
+  extends: .dagger
+  variables:
+    PLATFORM: "linux/amd64"
+  script:
+    - dagger call shiryu checker check --platform="${PLATFORM}"

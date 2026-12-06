@@ -1,6 +1,12 @@
 include:
+  - local: ".gitlab/jobs/.checker_check.yml"
   - local: ".gitlab/jobs/.documenter_build.yml"
   - local: ".gitlab/jobs/.tester_unit_report.yml"
+
+quality Checker check:
+  extends: .checker_check
+  stage: quality
+  needs: []
 
 quality Documenter build:
   extends: .documenter_build
