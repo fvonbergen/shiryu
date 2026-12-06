@@ -57,11 +57,13 @@ async def test_add_enum_values_as_methods(dagger_session: dagger.Session) -> Non
         """Decorated Dagger object."""
 
     project_name = "dummy-project-name"
+    # NOTE: Type checkers cannot infer __init__ synthesized by @dagger.object_type.
     decorated = _Decorated(
-        source=core().directory().with_new_file("file.md", "hello"),
-        project_name=project_name,
+        source=core().directory().with_new_file("file.md", "hello"),  # ty: ignore[unknown-argument]
+        project_name=project_name,  # ty: ignore[unknown-argument]
     )
-    target = decorated.build()
+    # NOTE: Type checkers cannot infer build synthesized by @add_enum_values_as_methods.
+    target = decorated.build()  # ty: ignore[missing-attribute]
 
     assert isinstance(target, _DummyTarget)
     assert await target.name() == project_name
