@@ -1,0 +1,10 @@
+include:
+  - local: ".gitlab/jobs/.dagger.yml"
+
+.checker_check:
+  extends: .dagger
+  variables:
+    PLATFORM: "linux/amd64"
+    SDK_GIT_REF_NAME: "main"
+  script:
+    - dagger --load-module=gitlab.com/fvonbergen1/shiryu@${SDK_GIT_REF_NAME} api call checker check --platform="${PLATFORM}"
