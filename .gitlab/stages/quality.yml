@@ -8,6 +8,12 @@ include:
   - local: ".gitlab/jobs/.linter_lint_vcs.yml"
   - local: ".gitlab/jobs/.tester_unit_report.yml"
   - local: ".gitlab/jobs/.documenter_document.yml"
+  - local: ".gitlab/jobs/.tester_unit_report.yml"
+
+quality Checker check:
+  extends: .checker_check
+  stage: quality
+  needs: []
 
 quality Documenter document:
   extends: .documenter_document
