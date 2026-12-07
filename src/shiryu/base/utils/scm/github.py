@@ -416,7 +416,7 @@ def build_github_workflow_checkout_job(
     )
 
 
-def build_github_workflow_job(
+def build_github_workflow_job(  # noqa: PLR0913
     github_action: GitHubAction,
     sdk_dagger_module_git_ref_name: str,
     pre_steps: GitHubWorkflowJobSteps,

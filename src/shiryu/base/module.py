@@ -112,7 +112,7 @@ class SDKModuleInitializer[
         cls,
         init_context_directory: SDKModuleInitContextDirectoryT,
         sdk_dagger_module_metadata: DaggerModuleMetadata,
-        project_metadata: ProjectMetadata,
+        project_metadata: ProjectMetadata,  # noqa: ARG003
     ) -> SDKModuleInitContextDirectoryT:
         """Initialize and return the SDK module directory context.
 
@@ -310,7 +310,7 @@ class SDKModuleInitializer[
         )
 
     @classmethod
-    async def _init_directory(
+    async def _init_directory(  # noqa: PLR0913, PLR0917
         cls,
         init_directory: Directory,
         init_context_directory: SDKModuleInitContextDirectoryT,
@@ -658,7 +658,8 @@ class SDKModule[
 
     @classmethod
     async def _dependencies_security_audit_file(
-        cls, source: SourceType
+        cls,
+        source: SourceType,  # noqa: ARG003
     ) -> TargetFile | None:
         """Get the project dependencies security audit file.
 
@@ -675,7 +676,7 @@ class SDKModule[
         init_context_container: SDKModuleInitContextContainerT,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
-        dependencies_security_audit_file: TargetFile | None,
+        dependencies_security_audit_file: TargetFile | None,  # noqa: ARG004
     ) -> Container:
         """Base container.
 
