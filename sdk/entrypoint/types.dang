@@ -45,6 +45,21 @@ type ModuleTypes {
         ),
       typeDef.withObject("Reviewer", description: "Python SDK reviewer.")
         .withFunction(
+          function("commit_audit", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Audit source code commits through llm.")
+            .withArg("model", typeDef.withKind(TypeDefKind.STRING_KIND), description: "LLM model used by the audit", defaultValue: ("\"gpt-4.1\"" :: Dagger.JSON!))
+            .withArg("provider", typeDef.withKind(TypeDefKind.STRING_KIND), description: "LLM provider used by the audit, e.g. \"github-copilot\", \"google\" or \"anthropic\"", defaultValue: ("\"github-copilot\"" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+            .withArg("last", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "Whether to only consider the last commit", defaultValue: ("true" :: Dagger.JSON!))
+            .withArg("limit", typeDef.withKind(TypeDefKind.INTEGER_KIND), description: "Limit the number of commits to consider", defaultValue: ("10" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("commit_audit_agent", typeDef.withObject("LLM"))
+            .withDescription("Audit commits history to be used with agent.")
+            .withAgent
+            .withArg("base", typeDef.withObject("LLM"), description: "A conversation with a large language model (LLM): queue prompts,\nexpose tools, and step the model until it completes its turn.")
+        )
+        .withFunction(
           function("document_audit", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Audit source code docstrings.")
             .withArg("model", typeDef.withKind(TypeDefKind.STRING_KIND), description: "LLM model used by the audit", defaultValue: ("\"gpt-4.1\"" :: Dagger.JSON!))
@@ -54,7 +69,7 @@ type ModuleTypes {
         )
         .withFunction(
           function("document_audit_agent", typeDef.withObject("LLM"))
-            .withDescription("Audit source code docstrings through llm.")
+            .withDescription("Audit source code docstrings to be used with agent.")
             .withAgent
             .withArg("base", typeDef.withObject("LLM"), description: "A conversation with a large language model (LLM): queue prompts,\nexpose tools, and step the model until it completes its turn.")
         )
@@ -65,18 +80,6 @@ type ModuleTypes {
             .withArg("is_update", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "Whether to update project directory files or not", defaultValue: ("false" :: Dagger.JSON!))
             .withArg("scm", typeDef.withListOf(typeDef.withEnum("SCM", description: "SCM options.")), description: "Project Source Code Management (SCM) list to be targeted or configured", defaultValue: ("[\"GITLAB\"]" :: Dagger.JSON!))
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
-        )
-        .withFunction(
-          function("list_changed_files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
-            .withDescription("List the Python source files changed since a Git ref.")
-            .withArg("workspace", typeDef.withOptional(true).withObject("Container").withOptional(true), defaultValue: ("null" :: Dagger.JSON!))
-            .withArg("target_branch", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Git ref to compare against (e.g. origin/main); only the Python files changed since then are audited. Empty, audits every Python file", defaultValue: ("\"feat/add-python-sdk\"" :: Dagger.JSON!))
-        )
-        .withFunction(
-          function("read_sources", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Extract source code context for changed files.")
-            .withArg("workspace", typeDef.withOptional(true).withObject("Container").withOptional(true), defaultValue: ("null" :: Dagger.JSON!))
-            .withArg("files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
         ),
       typeDef.withObject("Checker", description: "Python SDK checker.")
         .withFunction(

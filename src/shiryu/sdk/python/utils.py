@@ -14,8 +14,10 @@ _PACKAGE_SANITIZER_PATTERN = re.compile(r"[-_.]+")
 class SystemPrompts(StrEnum):
     """System prompt identifiers."""
 
-    AUDITOR = "auditor"
-    AUDITOR_AGENT = "auditor_agent"
+    DOCUMENT_AUDITOR = "auditor"
+    DOCUMENT_AUDITOR_AGENT = "auditor_agent"
+    COMMIT_AUDITOR = "commit_audit"
+    COMMIT_AUDITOR_AGENT = "commit_audit_agent"
 
 
 def get_package_name_canonical(project_name: ProjectNameType) -> str:

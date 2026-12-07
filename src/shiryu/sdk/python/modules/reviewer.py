@@ -42,19 +42,36 @@ TargetBranchDaggerType = Annotated[
 # TODO: change it to main or the default branch of the repository we decide
 TARGET_BRANCH_DAGGER_DEFAULT: Final = "feat/add-python-sdk"
 
-SYSTEM_PROMPT_TEMPLATES: Final[Dict[SystemPrompts, Template]] = {
-    SystemPrompts.AUDITOR: Template(
-        PYTHON_JINJA_ENVIRONMENT,
-        TemplateFile(Path("documenter_audit_system_prompt.txt")),
-        {"project_src_path": PROJECT_SOURCE_CODE_FOLDER},
-    ),
-    SystemPrompts.AUDITOR_AGENT: Template(
-        PYTHON_JINJA_ENVIRONMENT,
-        TemplateFile(Path("documenter_audit_agent_system_prompt.txt")),
-        {"project_src_path": PROJECT_SOURCE_CODE_FOLDER},
-    ),
+LastCommitType = bool
+LastCommitDaggerType = Annotated[
+    LastCommitType,
+    dagger.Doc("Whether to only consider the last commit"),
+]
+LAST_COMMIT_DAGGER_DEFAULT: Final = True
+
+LimitCommitType = int
+LimitCommitDaggerType = Annotated[
+    LimitCommitType,
+    dagger.Doc("Limit the number of commits to consider"),
+]
+LIMIT_COMMIT_DAGGER_DEFAULT: Final = 10
+
+
+_SYSTEM_PROMPT_TEMPLATE_MAPPING: Final = {
+    SystemPrompts.DOCUMENT_AUDITOR: "documenter_audit_system_prompt.txt",
+    SystemPrompts.DOCUMENT_AUDITOR_AGENT: "documenter_audit_agent_system_prompt.txt",
+    SystemPrompts.COMMIT_AUDITOR: "commit_audit_system_prompt.txt",
+    SystemPrompts.COMMIT_AUDITOR_AGENT: "commit_audit_agent_system_prompt.txt",
 }
 
+SYSTEM_PROMPT_TEMPLATES: Final[dict[SystemPrompts, Template]] = {
+    prompt: Template(
+        PYTHON_JINJA_ENVIRONMENT,
+        TemplateFile(Path(file_name)),
+        {"project_src_path": PROJECT_SOURCE_CODE_FOLDER},
+    )
+    for prompt, file_name in _SYSTEM_PROMPT_TEMPLATE_MAPPING.items()
+}
 
 class ReviewerInitializer(PythonModuleInitializer):
     """ReviewerInitializer class."""
@@ -125,11 +142,10 @@ class Reviewer(PythonModule):
         return SYSTEM_PROMPT_TEMPLATES[system_prompt].contents
 
     @final
-    @dagger.function(doc="List the Python source files changed since a Git ref.")
     async def list_changed_files(
         self,
-        workspace: Container | None=None,
         *,
+        workspace: Container | None = None,
         target_branch: TargetBranchDaggerType = TARGET_BRANCH_DAGGER_DEFAULT
     ) -> list[str]:
         """List the Python source files changed since `target_branch`.
@@ -167,7 +183,6 @@ class Reviewer(PythonModule):
         return files
 
     @final
-    @dagger.function(doc="Extract source code context for changed files.")
     async def read_sources(
         self,
         workspace: Container | None=None,
@@ -219,7 +234,9 @@ class Reviewer(PythonModule):
         exclude = []
         workspace = await self._exec_container(self.source, exclude, platform)
 
-        if not (files:=await self.list_changed_files(workspace, target_branch)):
+        if not (files:=await self.list_changed_files(
+            workspace=workspace, target_branch=target_branch)
+            ):
             return json.dumps(
                 {
                     "summary": {"total_files": 0, "total_issues": 0, "health_score": 100},
@@ -243,7 +260,7 @@ class Reviewer(PythonModule):
         report = await (
             core()
             .llm(model=model, provider=provider)
-            .with_system_prompt(self._get_system_prompt(SystemPrompts.AUDITOR))
+            .with_system_prompt(self._get_system_prompt(SystemPrompts.DOCUMENT_AUDITOR))
             .with_prompt(prompt)
             .loop()
             .last_reply()
@@ -251,10 +268,73 @@ class Reviewer(PythonModule):
 
         return report
 
-    @final
-    @dagger.function(doc="Audit source code docstrings through llm.")
+    @dagger.function(doc="Audit source code docstrings to be used with agent.")
     @dagger.agent
     async def document_audit_agent(
+        self,
+        base: LLM,
+    ) -> LLM:
+        workspace = await self._exec_container(self.source, [], PLATFORM_DAGGER_DEFAULT)
+        current_node = core().current_node()
+        return (
+            base
+            .with_tools(current_node)
+            .with_system_prompt(self._get_system_prompt(SystemPrompts.DOCUMENT_AUDITOR_AGENT))
+        )
+
+    @final
+    @dagger.function(doc="Audit source code commits through llm.")
+    async def commit_audit(
+        self,
+        model: LLMModelDaggerType = LLM_MODEL_DAGGER_DEFAULT,
+        provider: LLMProviderDaggerType = LLM_PROVIDER_DAGGER_DEFAULT,
+        platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT,
+        last: LastCommitDaggerType = LAST_COMMIT_DAGGER_DEFAULT,
+        limit: LimitCommitDaggerType = LIMIT_COMMIT_DAGGER_DEFAULT,
+    ) -> str:
+        exclude = []
+        workspace = await self._exec_container(self.source, exclude, platform)
+
+        limit = 1 if last else limit
+        commits = await workspace.directory(".").as_git().head().log(limit=limit)
+
+        commits_data = ""
+
+        for commit in commits:
+            commits_data += (
+                f"=== COMMIT ===\n"
+                f"Commit SHA: {await commit.sha()}\n"
+                f"Commit Message: {await commit.message()}\n\n"
+                )
+
+        commit_audit_prompt_txt_template_mapping: Mapping = {
+            "commits_dump": commits_data,
+        }
+
+        print(commit_audit_prompt_txt_template_mapping)
+        commit_audit_prompt_txt_template = Template(
+            PYTHON_JINJA_ENVIRONMENT,
+            TemplateFile(Path("commit_audit_prompt.txt")),
+            commit_audit_prompt_txt_template_mapping,
+        )
+
+        prompt = commit_audit_prompt_txt_template.contents
+
+        report = await (
+            core()
+            .llm(model=model, provider=provider)
+            .with_system_prompt(self._get_system_prompt(SystemPrompts.COMMIT_AUDITOR))
+            .with_prompt(prompt)
+            .loop()
+            .last_reply()
+        )
+        return report
+
+
+    @final
+    @dagger.function(doc="Audit commits history to be used with agent.")
+    @dagger.agent
+    async def commit_audit_agent(
         self,
         base: LLM,
     ) -> LLM:
@@ -262,7 +342,7 @@ class Reviewer(PythonModule):
         return (
             base
             .with_tools(workspace)
-            .with_system_prompt(self._get_system_prompt(SystemPrompts.AUDITOR_AGENT))
+            .with_system_prompt(self._get_system_prompt(SystemPrompts.COMMIT_AUDITOR_AGENT))
         )
 
 
