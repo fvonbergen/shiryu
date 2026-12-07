@@ -141,7 +141,7 @@ class SDKClientModuleInitializer(
         return ["uv", f"--config-file={cls._uv_toml_template_file().output_path}"]
 
     @classmethod
-    async def _init_directory(
+    async def _init_directory(  # noqa: PLR0913, PLR0917
         cls,
         init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,

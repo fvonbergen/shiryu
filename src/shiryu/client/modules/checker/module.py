@@ -114,7 +114,7 @@ class CheckerInitializer(SDKClientModuleInitializer):
         return init_context_directory
 
     @classmethod
-    async def _init_directory(
+    async def _init_directory(  # noqa: PLR0913, PLR0917
         cls,
         init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
