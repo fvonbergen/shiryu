@@ -269,7 +269,7 @@ def _gitlab_param_manage(
     return GitLabVariable(var_name, value), f'{param.option}="${{{var_name}}}"'
 
 
-def build_gitlab_job(
+def build_gitlab_job(  # noqa: PLR0913
     sdk_module_name: str,
     sdk_module_function: FunctionType,
     sdk_dagger_module_git_ref_name: str,
