@@ -11,12 +11,6 @@ type ModuleTypes {
             .withCheck
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         ),
-      typeDef.withObject("Documenter", description: "Python SDK documenter.")
-        .withFunction(
-          function("document", typeDef.withObject("Changeset"))
-            .withDescription("Build documentation for the project.")
-            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
-        ),
       typeDef.withObject("Tester", description: "Python SDK tester.")
         .withFunction(
           function("unit", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
@@ -29,6 +23,48 @@ type ModuleTypes {
           function("unit_report", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run unit tests and return a report for the project.")
             .withArg("keyword", typeDef.withOptional(true).withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Run tests that match substring expression", defaultValue: ("null" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        ),
+      typeDef.withObject("Linter", description: "Python SDK linter.")
+        .withFunction(
+          function("fix_code", typeDef.withObject("Changeset"))
+            .withDescription("Run code linter fixes in the project.")
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("fix_documentation", typeDef.withObject("Changeset"))
+            .withDescription("Run documentation linter fixes in the project.")
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("fix_vcs", typeDef.withObject("Changeset"))
+            .withDescription("Run VCS linter fixes in the project.")
+            .withArg("commit_scope", typeDef.withEnum("CommitScope", description: "CommitScope options."), description: "Commit scope for resolving the commit range", defaultValue: ("\"BRANCH\"" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("lint_code", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
+            .withDescription("Run code linter analysis in the project.")
+            .withCheck
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("lint_documentation", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
+            .withDescription("Run documentation linter analysis in the project.")
+            .withCheck
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("lint_vcs", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
+            .withDescription("Run VCS linter analysis in the project.")
+            .withCheck
+            .withArg("commit_scope", typeDef.withEnum("CommitScope", description: "CommitScope options."), description: "Commit scope for resolving the commit range", defaultValue: ("\"BRANCH\"" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        ),
+      typeDef.withObject("Documenter", description: "Python SDK documenter.")
+        .withFunction(
+          function("document", typeDef.withObject("Changeset"))
+            .withDescription("Build documentation for the project.")
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         ),
       typeDef.withObject("Shiryu", description: "Shiryu class.")
@@ -50,6 +86,10 @@ type ModuleTypes {
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         )
         .withFunction(
+          function("linter", typeDef.withObject("Linter"))
+            .withDescription("Python SDK linter.")
+        )
+        .withFunction(
           function("tester", typeDef.withObject("Tester"))
             .withDescription("Python SDK tester.")
         )
@@ -61,6 +101,10 @@ type ModuleTypes {
       typeDef.withEnum("SCM", description: "SCM options.")
         .withEnumMember("GITHUB", value: "github")
         .withEnumMember("GITLAB", value: "gitlab"),
+      typeDef.withEnum("CommitScope", description: "CommitScope options.")
+        .withEnumMember("BASE", value: "base")
+        .withEnumMember("BRANCH", value: "branch")
+        .withEnumMember("LAST", value: "last"),
     ]
   }
 }

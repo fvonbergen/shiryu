@@ -1,0 +1,26 @@
+name: "linter lint-code"
+description: "Runs linter lint-code function on a project"
+
+inputs:
+  dagger_cloud_token:
+    description: "Dagger cloud token"
+  platform:
+    description: "Platform config OS and architecture in a Container"
+    default: "linux/amd64"
+  sdk_git_ref_name:
+    description: "shiryu git ref name"
+    required: false
+    default: "main"
+
+runs:
+  using: "composite"
+  steps:
+    - id: call_dagger_linter_lint_code
+      name: Call Dagger Linter lint-code
+      uses: dagger/dagger-for-github@v8.4.1
+      with:
+        version: "v1.0.0-beta.32"
+        verb: call
+        module: github.com/fvonbergen/shiryu@${{ inputs.sdk_git_ref_name }}
+        args: linter lint-code --platform="${{ inputs.platform }}"
+        cloud-token: ${{ inputs.dagger_cloud_token }}
