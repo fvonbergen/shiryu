@@ -105,21 +105,21 @@ async def test_tester_unit_report_without_keyword(
     )
     stdout_regex = re.compile(
         r"^={29} test session starts ={30}\n"
-        r"platform linux -- Python (?P<python_major_version>\d+)\.\d+\.\d+, pytest-\d+\.\d+\.\d+, pluggy-\d+\.\d+\.\d+ -- /opt/.venv/bin/python\n"
+        r"platform linux -- Python (?P<python_major_version>\d+)\.\d+\.\d+, pytest-\d+\.\d+\.\d+, pluggy-\d+\.\d+\.\d+ -- /opt/.venv/bin/python\n"  # noqa: E501
         r"cachedir: \.pytest_cache\n"
         rf"rootdir: {WORKDIR_PATH}\n"
         r"configfile: pytest\.unit\.ini\n"
         r"testpaths: tests/unit\n"
         # r"plugins: asyncio-\d+\.\d+\.\d+, cov-\d+\.\d+\.\d+, xdist-\d+\.\d+\.\d+\n"
         r"plugins: .*\n"  # plugins order might vary between python versions.
-        r"asyncio: mode=Mode\.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function\n"
-        r"created: (?P<worker>(?P<is_singular>1)|[2-9]|\d{2,})/(?P=worker) worker(?(is_singular)|s)\n"
+        r"asyncio: mode=Mode\.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function\n"  # noqa: E501
+        r"created: (?P<worker>(?P<is_singular>1)|[2-9]|\d{2,})/(?P=worker) worker(?(is_singular)|s)\n"  # noqa: E501
         r"(?P=worker) worker(?(is_singular)|s) \[0 items\]\n"
         r"\n"
         r"scheduling tests via LoadScheduling\n"
         r"\n"
         r"={32} tests coverage ={32}\n"
-        r"_{15} coverage: platform linux, python (?P=python_major_version)\.\d+\.\d+-final-\d+ _{16}\n"
+        r"_{15} coverage: platform linux, python (?P=python_major_version)\.\d+\.\d+-final-\d+ _{16}\n"  # noqa: E501
         r"\n"
         r"Name                              Stmts   Miss  Cover   Missing\n"
         r"---------------------------------------------------------------\n"
@@ -157,21 +157,21 @@ async def test_tester_unit_report_with_keyword(dagger_session: dagger.Session) -
     )
     stdout_regex = re.compile(
         r"^={29} test session starts ={30}\n"
-        r"platform linux -- Python (?P<python_major_version>\d+)\.\d+\.\d+, pytest-\d+\.\d+\.\d+, pluggy-\d+\.\d+\.\d+ -- /opt/.venv/bin/python\n"
+        r"platform linux -- Python (?P<python_major_version>\d+)\.\d+\.\d+, pytest-\d+\.\d+\.\d+, pluggy-\d+\.\d+\.\d+ -- /opt/.venv/bin/python\n"  # noqa: E501
         r"cachedir: \.pytest_cache\n"
         rf"rootdir: {WORKDIR_PATH}\n"
         r"configfile: pytest\.unit\.ini\n"
         r"testpaths: tests/unit\n"
         # r"plugins: asyncio-\d+\.\d+\.\d+, cov-\d+\.\d+\.\d+, xdist-\d+\.\d+\.\d+\n"
         r"plugins: .*\n"  # plugins order might vary between python versions.
-        r"asyncio: mode=Mode\.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function\n"
-        r"created: (?P<worker>(?P<is_singular>1)|[2-9]|\d{2,})/(?P=worker) worker(?(is_singular)|s)\n"
+        r"asyncio: mode=Mode\.STRICT, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function\n"  # noqa: E501
+        r"created: (?P<worker>(?P<is_singular>1)|[2-9]|\d{2,})/(?P=worker) worker(?(is_singular)|s)\n"  # noqa: E501
         r"(?P=worker) worker(?(is_singular)|s) \[0 items\]\n"
         r"\n"
         r"scheduling tests via LoadScheduling\n"
         r"\n"
         r"={32} tests coverage ={32}\n"
-        r"_{15} coverage: platform linux, python (?P=python_major_version)\.\d+\.\d+-final-\d+ _{16}\n"
+        r"_{15} coverage: platform linux, python (?P=python_major_version)\.\d+\.\d+-final-\d+ _{16}\n"  # noqa: E501
         r"\n"
         r"Name                              Stmts   Miss  Cover   Missing\n"
         r"---------------------------------------------------------------\n"

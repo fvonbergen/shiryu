@@ -406,7 +406,7 @@ def build_github_workflow_checkout_job(
     )
 
 
-def build_github_workflow_job(
+def build_github_workflow_job(  # noqa: PLR0913
     github_action: GitHubAction,
     pre_steps: GitHubWorkflowJobSteps,
     *,
