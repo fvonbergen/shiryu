@@ -46,9 +46,10 @@ from ...utils.path import (
     SOURCE_CODE_PATH,
 )
 from ...utils.python import get_package_name_canonical
+from ..linter.module import SOURCE_CODE_LINE_LENGTH
 from .templates import DOCUMENTER_JINJA_ENVIRONMENT
 
-DOCSTRING_CODE_LINE_LENGTH: Final = 88
+DOCSTRING_CODE_LINE_LENGTH: Final = SOURCE_CODE_LINE_LENGTH
 # PINNED: upload-pages-artifact action version (2026/11/22)
 UPLOAD_PAGES_ARTIFACT_ACTION_VERSION: Final = Version("5.0.0")
 # PINNED: deploy-pages action version (2026/11/22)

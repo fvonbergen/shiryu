@@ -1,0 +1,15 @@
+include:
+  - local: ".gitlab/jobs/.dagger.yml"
+
+.linter_lint_vcs:
+  extends: .dagger
+  variables:
+    COMMIT_SCOPE: "branch"
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: "fetch"
+    PLATFORM: "linux/amd64"
+  script:
+    - git fetch origin +main:refs/heads/main || true
+    - TARGET_BRANCH="${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-$CI_COMMIT_BRANCH}"
+    - if [ -n "$TARGET_BRANCH" ]; then git checkout -B "$TARGET_BRANCH" "$CI_COMMIT_SHA"; fi
+    - dagger call shiryu linter lint-vcs --commit-scope="${COMMIT_SCOPE}" --platform="${PLATFORM}"
