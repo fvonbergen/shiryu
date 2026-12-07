@@ -58,6 +58,13 @@ checker = [
   "ty>=0.0.108",
 ]
 documenter = ["mkdocstrings-python>=1.11.0", "zensical>=0.0.66"]
+linter = [
+  "commit-check>=2.0.0",
+  "pymarkdownlnt>=0.9.32",
+  # https://github.com/astral-sh/ruff/blob/main/CHANGELOG.md#0160
+  # >= 0.16.0: New PLR0917 rule
+  "ruff>=0.16.0",
+]
 tester = [
   "pytest-asyncio>=0.24.0",
   "pytest-cov>=2.3.0",

@@ -1,0 +1,9 @@
+include:
+  - local: ".gitlab/jobs/.dagger.yml"
+
+.linter_lint_code:
+  extends: .dagger
+  variables:
+    PLATFORM: "linux/amd64"
+  script:
+    - dagger call shiryu linter lint-code --platform="${PLATFORM}"

@@ -1,0 +1,51 @@
+cache-dir = "{{cache_folder}}"
+respect-gitignore = true
+line-length = {{ line_length}}
+extend-exclude = []
+
+[lint]
+select = [
+  "A",     # flake8-builtins
+  "ARG",   # flake8-unused-arguments
+  "ASYNC", # flake8-async
+  "B",     # flake8-bugbear
+  "C4",    # flake8-comprehensions
+  "C90",   # mccabe (complexity)
+  "D",     # pydocstyle
+  "E",     # pycodestyle errors
+  "EM",    # flake8-errmsg
+  "F",     # Pyflakes
+  "FA",    # flake8-future-annotations
+  "FURB",  # refurb
+  "I",     # isort
+  "N",     # pep8-naming
+  "PERF",  # Perflint
+  "PIE",   # flake8-pie
+  "PLR",   # Pylint Refactor
+  "PLW",   # Pylint Warning
+  "PT",    # flake8-pytest-style
+  "PTH",   # flake8-use-pathlib
+  "RET",   # flake8-return
+  "RUF",   # Ruff-specific rules
+  "S",     # flake8-bandit (security)
+  "SIM",   # flake8-simplify
+  "T10",   # flake8-debugger
+  "TC",    # flake8-type-checking
+  "UP",    # pyupgrade
+  "W",     # pycodestyle warnings
+]
+ignore = [
+  "D203",   # one-blank-line-before-class (conflicts with D211)
+  "D212",   # multi-line-summary-first-line (conflicts with D213)
+  "RET504", # unnecessary-assign
+]
+extend-ignore = []
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.per-file-ignores]
+"{{ tests_files_path }}" = [
+  "ARG001", # Allow unused fixture and callback arguments
+  "S101",   # Ignore assert warnings in all test files
+]
