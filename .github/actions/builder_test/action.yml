@@ -1,0 +1,21 @@
+name: "builder test"
+description: "Runs builder test function on a project"
+
+inputs:
+  dagger_cloud_token:
+    description: "Dagger cloud token"
+  platform:
+    description: "Platform config OS and architecture in a Container"
+    default: "linux/amd64"
+
+runs:
+  using: "composite"
+  steps:
+    - id: call_dagger_builder_test
+      name: Call Dagger Builder test
+      uses: dagger/dagger-for-github@v8.4.1
+      with:
+        version: "v1.0.0-beta.32"
+        verb: call
+        args: shiryu builder test --platform="${{ inputs.platform }}"
+        cloud-token: ${{ inputs.dagger_cloud_token }}
