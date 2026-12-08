@@ -1,0 +1,11 @@
+include:
+  - local: ".gitlab/jobs/.dagger.yml"
+
+.builder_publish:
+  extends: .dagger
+  variables:
+    PLATFORM: "linux/amd64"
+    REPOSITORY_TOKEN_: "env://REPOSITORY_TOKEN"
+    REPOSITORY_URL: "${REPOSITORY_URL}"
+  script:
+    - dagger call shiryu builder publish --platform="${PLATFORM}" --repository-token="${REPOSITORY_TOKEN_}" --repository-url="${REPOSITORY_URL}"

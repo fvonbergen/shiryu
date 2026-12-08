@@ -24,6 +24,19 @@ jobs:
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
           platform: "linux/amd64"
+  builder_test:
+    name: Builder test
+    runs-on: ubuntu-latest
+    steps:
+      - id: check_out_code
+        name: Check out code
+        uses: actions/checkout@v7.0.1
+      - id: builder_test
+        name: Builder test
+        uses: "./.github/actions/builder_test"
+        with:
+          dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          platform: "linux/amd64"
   checker_check:
     name: Checker check
     runs-on: ubuntu-latest
