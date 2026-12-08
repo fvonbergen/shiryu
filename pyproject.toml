@@ -49,6 +49,7 @@ Issues = "https://github.com/fvonbergen/shiryu/issues"
 Changelog = "https://github.com/fvonbergen/shiryu/blob/main/CHANGELOG.md"
 
 [dependency-groups]
+auditor = ["uv>=0.11.0"]
 checker = [
   "pytest-asyncio>=0.24.0",
   "pytest>=7.4.0",
