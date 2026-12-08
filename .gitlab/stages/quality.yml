@@ -1,5 +1,6 @@
 include:
   - local: ".gitlab/jobs/.auditor_audit.yml"
+  - local: ".gitlab/jobs/.builder_test.yml"
   - local: ".gitlab/jobs/.checker_check.yml"
   - local: ".gitlab/jobs/.documenter_document.yml"
   - local: ".gitlab/jobs/.linter_lint_code.yml"
@@ -9,6 +10,11 @@ include:
 
 quality Auditor audit:
   extends: .auditor_audit
+  stage: quality
+  needs: []
+
+quality Builder test:
+  extends: .builder_test
   stage: quality
   needs: []
 
