@@ -4,6 +4,13 @@ type ModuleTypes {
   pub all: [TypeDef!]! {
     [
       typeDef.withObject("DaggerBase", description: "DaggerBase class."),
+      typeDef.withObject("Auditor", description: "Python SDK Security Auditor.")
+        .withFunction(
+          function("audit", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
+            .withDescription("Run security audit analysis in the project.")
+            .withCheck
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        ),
       typeDef.withObject("Checker", description: "Python SDK checker.")
         .withFunction(
           function("check", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
@@ -68,6 +75,10 @@ type ModuleTypes {
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         ),
       typeDef.withObject("Shiryu", description: "Shiryu class.")
+        .withFunction(
+          function("auditor", typeDef.withObject("Auditor"))
+            .withDescription("Python SDK Security Auditor.")
+        )
         .withFunction(
           function("checker", typeDef.withObject("Checker"))
             .withDescription("Python SDK checker.")
