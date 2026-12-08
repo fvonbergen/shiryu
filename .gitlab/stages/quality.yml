@@ -30,6 +30,11 @@ quality Builder test:
   stage: quality
   needs: []
 
+quality Auditor audit:
+  extends: .auditor_audit
+  stage: quality
+  needs: []
+
 quality Checker check:
   extends: .checker_check
   stage: quality
