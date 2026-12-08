@@ -1327,6 +1327,9 @@ dependencies = [
 auditor = [
     { name = "uv" },
 ]
+builder = [
+    { name = "uv" },
+]
 checker = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -1358,6 +1361,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 auditor = [{ name = "uv", specifier = ">=0.11.0" }]
+builder = [{ name = "uv", specifier = ">=0.4.16" }]
 checker = [
     { name = "pytest", specifier = ">=7.4.0" },
     { name = "pytest-asyncio", specifier = ">=0.24.0" },
