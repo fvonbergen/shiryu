@@ -12,6 +12,7 @@ from unit.shiryu.client.modules.test_builder import builder_init_paths
 from unit.shiryu.client.modules.test_checker import checker_init_paths
 from unit.shiryu.client.modules.test_documenter import documenter_init_paths
 from unit.shiryu.client.modules.test_linter import linter_init_paths
+from unit.shiryu.client.modules.test_releaser import releaser_init_paths
 from unit.shiryu.client.modules.test_tester import _tester_init_paths
 
 from shiryu.client import SDKClient
@@ -24,6 +25,7 @@ TEST_CASES = build_test_cases_init(
         checker_init_paths,
         documenter_init_paths,
         linter_init_paths,
+        releaser_init_paths,
         _tester_init_paths,
     )
 )

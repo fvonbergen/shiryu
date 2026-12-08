@@ -93,6 +93,22 @@ type ModuleTypes {
             .withDescription("Build documentation for the project.")
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         ),
+      typeDef.withObject("Releaser", description: "Python SDK Releaser.")
+        .withFunction(
+          function("dry_run", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Run a release in dry run.")
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("release", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Bump version, update changelog, commit, tag, push, and release.")
+            .withArg("auth_token", typeDef.withObject("Secret"), description: "Authorization token with write access to the repository and its releases (GitLab tokens need the api scope)")
+            .withArg("auth_user_name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "User name sent with the authorization token (any non-empty value works with GitHub and GitLab access tokens)", defaultValue: ("\"x-access-token\"" :: Dagger.JSON!))
+            .withArg("branch", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Branch to release from and push the release commit to", defaultValue: ("\"main\"" :: Dagger.JSON!))
+            .withArg("vcs_user_name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "VCS user name used for the release commit", defaultValue: ("\"CI Release Bot\"" :: Dagger.JSON!))
+            .withArg("vcs_user_email", typeDef.withKind(TypeDefKind.STRING_KIND), description: "VCS user email used for the release commit", defaultValue: ("\"ci@shiryu.dev\"" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        ),
       typeDef.withObject("Shiryu", description: "Shiryu class.")
         .withFunction(
           function("auditor", typeDef.withObject("Auditor"))
@@ -122,6 +138,10 @@ type ModuleTypes {
         .withFunction(
           function("linter", typeDef.withObject("Linter"))
             .withDescription("Python SDK linter.")
+        )
+        .withFunction(
+          function("releaser", typeDef.withObject("Releaser"))
+            .withDescription("Python SDK Releaser.")
         )
         .withFunction(
           function("tester", typeDef.withObject("Tester"))
