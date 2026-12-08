@@ -11,6 +11,26 @@ type ModuleTypes {
             .withCheck
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         ),
+      typeDef.withObject("Builder", description: "Python SDK builder.")
+        .withFunction(
+          function("build", typeDef.withObject("Changeset"))
+            .withDescription("Build distributable for the project.")
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("publish", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
+            .withDescription("Publish project distributable.")
+            .withArg("repository_url", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Repository to push distributable")
+            .withArg("repository_token", typeDef.withObject("Secret"), description: "Repository token (used as password with a username)")
+            .withArg("repository_user", typeDef.withOptional(true).withObject("Secret").withOptional(true), description: "Repository user", defaultValue: ("null" :: Dagger.JSON!))
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        )
+        .withFunction(
+          function("test", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
+            .withDescription("Test installability and uninstallability for the project.")
+            .withCheck
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        ),
       typeDef.withObject("Checker", description: "Python SDK checker.")
         .withFunction(
           function("check", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
@@ -78,6 +98,10 @@ type ModuleTypes {
         .withFunction(
           function("auditor", typeDef.withObject("Auditor"))
             .withDescription("Python SDK Security Auditor.")
+        )
+        .withFunction(
+          function("builder", typeDef.withObject("Builder"))
+            .withDescription("Python SDK builder.")
         )
         .withFunction(
           function("checker", typeDef.withObject("Checker"))

@@ -8,6 +8,7 @@ from unit.shiryu.client.modules.init import (
     filter_git_object_paths,
 )
 from unit.shiryu.client.modules.test_auditor import auditor_init_paths
+from unit.shiryu.client.modules.test_builder import builder_init_paths
 from unit.shiryu.client.modules.test_checker import checker_init_paths
 from unit.shiryu.client.modules.test_documenter import documenter_init_paths
 from unit.shiryu.client.modules.test_linter import linter_init_paths
@@ -19,6 +20,7 @@ from shiryu.client.utils.python import get_package_name_canonical
 TEST_CASES = build_test_cases_init(
     (
         auditor_init_paths,
+        builder_init_paths,
         checker_init_paths,
         documenter_init_paths,
         linter_init_paths,

@@ -3,6 +3,8 @@
 from pathlib import PurePosixPath
 from typing import Final
 
+DISTRIBUTABLE_FOLDER: Final = "dist"
+DISTRIBUTABLE_PATH: Final = PurePosixPath(DISTRIBUTABLE_FOLDER)
 DOCUMENTATION_FOLDER: Final = "docs"
 DOCUMENTATION_PATH: Final = PurePosixPath(DOCUMENTATION_FOLDER)
 SOURCE_CODE_FOLDER: Final = "src"

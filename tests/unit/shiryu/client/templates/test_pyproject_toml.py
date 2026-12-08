@@ -101,6 +101,10 @@ dependencies = []
 # Changelog = ""
 
 [dependency-groups]
+
+[build-system]
+requires = ["uv_build>=0.8.4,<0.14.0"]
+build-backend = "uv_build"
 """
 
     assert rendered.strip() == expected_output.strip()

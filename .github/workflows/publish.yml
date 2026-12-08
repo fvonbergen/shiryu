@@ -13,3 +13,19 @@ env:
   DO_NOT_TRACK: "1"
 
 jobs:
+  builder_publish:
+    name: Builder publish
+    runs-on: ubuntu-latest
+    steps:
+      - id: check_out_code
+        name: Check out code
+        uses: actions/checkout@v7.0.1
+      - id: builder_publish
+        name: Builder publish
+        uses: "./.github/actions/builder_publish"
+        with:
+          dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          sdk_git_ref_name: "main"
+          platform: "linux/amd64"
+          repository_token: ${{ secrets.REPOSITORY_TOKEN }}
+          repository_url: ${{ secrets.REPOSITORY_URL }}
