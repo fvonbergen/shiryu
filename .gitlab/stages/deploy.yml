@@ -1,1 +1,28 @@
 include:
+  - local: ".gitlab/jobs/.documenter_build.yml"
+
+deploy Documenter build:
+  extends: .documenter_build
+  stage: deploy
+  needs: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+  environment:
+    name: production
+    deployment_tier: production
+
+pages:
+  stage: deploy
+  needs: ["deploy Documenter build"]
+  script:
+    - echo "Deploying site"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+  environment:
+    name: production
+    deployment_tier: production
+  artifacts:
+    paths:
+      - public

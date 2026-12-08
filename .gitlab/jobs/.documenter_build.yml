@@ -1,0 +1,14 @@
+include:
+  - local: ".gitlab/jobs/.dagger.yml"
+
+.documenter_build:
+  extends: .dagger
+  variables:
+    PLATFORM: "linux/amd64"
+  script:
+    - dagger call shiryu documenter build --platform="${PLATFORM}" export --path=./site
+    - mkdir public
+    - cp --recursive site/* public/
+  artifacts:
+    paths:
+      - public

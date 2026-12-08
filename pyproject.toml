@@ -48,6 +48,7 @@ Issues = "https://github.com/fvonbergen/shiryu/issues"
 Changelog = "https://github.com/fvonbergen/shiryu/blob/main/CHANGELOG.md"
 
 [dependency-groups]
+documenter = ["mkdocstrings-python>=1.11.0", "zensical>=0.0.66"]
 tester = [
   "pytest-asyncio>=0.24.0",
   "pytest-cov>=2.3.0",
