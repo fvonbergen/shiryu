@@ -155,7 +155,6 @@ class TesterInitializer(SDKClientModuleInitializer):
         init_context_directory.dependency_groups.add(Checker, tests_code_dependencies)
         # source code files folders
         init_context_directory.source_code_files_folders.add(TESTS_FOLDER)
-
         return init_context_directory
 
     @classmethod
