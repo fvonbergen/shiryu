@@ -6,7 +6,11 @@ import dagger
 import pytest
 from dagger_clients.core import Platform, core
 from unit.shiryu.client.modules.common import PROJECT_NAME_DEFAULT, Paths
-from unit.shiryu.client.modules.init import TestCaseInit, build_test_cases_init
+from unit.shiryu.client.modules.init import (
+    TestCaseInit,
+    build_test_cases_init,
+    filter_git_object_paths,
+)
 
 from shiryu.base.module import SCMType
 from shiryu.base.utils.dagger.function import ProjectNameType
@@ -29,7 +33,6 @@ def documenter_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
         *((".gitlab/jobs/.documenter_document.yml",) if SCM.GITLAB in scm else ()),
         *(
             (
-                ".github/",
                 ".github/actions/",
                 ".github/actions/documenter_document/",
                 ".github/actions/documenter_document/action.yml",
@@ -78,8 +81,14 @@ async def test_documenter_init(
         scm=inputs.scm,
         platform=inputs.platform,
     )
+    actual_removed, actual_filtered = filter_git_object_paths(
+        tuple(await init_changeset.added_paths())
+    )
+    expected_removed, expected_filtered = filter_git_object_paths(
+        test_case.output.paths
+    )
 
-    assert tuple(await init_changeset.added_paths()) == test_case.output.paths
+    assert (actual_removed, actual_filtered) == (expected_removed, expected_filtered)
 
 
 @pytest.mark.asyncio

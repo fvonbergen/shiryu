@@ -9,6 +9,11 @@ Source code:
 - [Shiryu (GitHub)](https://github.com/fvonbergen/shiryu)
 - [Shiryu (GitLab)](https://gitlab.com/fvonbergen1/shiryu)
 
+Documentation:
+
+- [Shiryu Pages (GitHub)](https://fvonbergen.github.io/shiryu)
+- [Shiryu Pages (GitLab)](https://shiryu-1fe986.gitlab.io/)
+
 ## For users
 
 ### Prerequisites

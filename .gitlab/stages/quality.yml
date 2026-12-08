@@ -1,5 +1,11 @@
 include:
   - local: ".gitlab/jobs/.tester_unit_report.yml"
+  - local: ".gitlab/jobs/.documenter_document.yml"
+
+quality Documenter document:
+  extends: .documenter_document
+  stage: quality
+  needs: []
 
 quality Tester unit-report:
   extends: .tester_unit_report
