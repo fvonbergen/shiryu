@@ -1,0 +1,15 @@
+include:
+  - local: ".gitlab/jobs/.dagger.yml"
+
+.documenter_build:
+  extends: .dagger
+  variables:
+    PLATFORM: "linux/amd64"
+    SDK_GIT_REF_NAME: $CI_COMMIT_SHA
+  script:
+    - dagger call --load-module=gitlab.com/fvonbergen1/shiryu@${SDK_GIT_REF_NAME} documenter build --platform="${PLATFORM}" export --path=./site
+    - mkdir public
+    - cp --recursive site/* public/
+  artifacts:
+    paths:
+      - public
