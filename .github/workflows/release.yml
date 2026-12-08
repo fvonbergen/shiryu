@@ -11,3 +11,28 @@ env:
   DO_NOT_TRACK: "1"
 
 jobs:
+  releaser_release:
+    name: Releaser release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.releaser_release.outputs.tag }}
+    permissions:
+      contents: write
+    steps:
+      - id: check_out_code
+        name: Check out code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - id: releaser_release
+        name: Releaser release
+        uses: "./.github/actions/releaser_release"
+        with:
+          dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
+          sdk_git_ref_name: "main"
+          auth_token: ${{ secrets.AUTH_TOKEN }}
+          auth_user_name: "x-access-token"
+          branch: "main"
+          platform: "linux/amd64"
+          vcs_user_email: "ci@shiryu.dev"
+          vcs_user_name: "CI Release Bot"
