@@ -1,5 +1,6 @@
 *.py[cod]
 /.ruff_cache/
 /.venv/
+/dist/
 /site/
 __pycache__/

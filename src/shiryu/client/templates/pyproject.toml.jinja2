@@ -43,3 +43,7 @@ dependencies = []
 {% for dependency_group in dependency_groups | sort(attribute="name") %}
 {{ dependency_group.name }} = [{% if dependency_group.specifiers | length !=0 %}"{{ dependency_group.specifiers | sort | join('", "') }}"{% endif %}]
 {% endfor %}
+
+[build-system]
+requires = ["uv_build>=0.8.4,<0.14.0"]
+build-backend = "uv_build"
