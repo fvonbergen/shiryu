@@ -4,6 +4,12 @@ type ModuleTypes {
   pub all: [TypeDef!]! {
     [
       typeDef.withObject("DaggerBase", description: "DaggerBase class."),
+      typeDef.withObject("Documenter", description: "Python SDK documenter.")
+        .withFunction(
+          function("document", typeDef.withObject("Changeset"))
+            .withDescription("Build documentation for the project.")
+            .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
+        ),
       typeDef.withObject("Tester", description: "Python SDK tester.")
         .withFunction(
           function("unit", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
@@ -19,6 +25,10 @@ type ModuleTypes {
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         ),
       typeDef.withObject("Shiryu", description: "Shiryu class.")
+        .withFunction(
+          function("documenter", typeDef.withObject("Documenter"))
+            .withDescription("Python SDK documenter.")
+        )
         .withFunction(
           function("generate", typeDef.withObject("Changeset"))
             .withDescription("Returns a changeset to initialize a project with the SDK module directory.")
