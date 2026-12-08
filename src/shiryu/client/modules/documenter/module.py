@@ -1,0 +1,498 @@
+"""module module."""
+
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from pathlib import Path, PurePosixPath
+from typing import Annotated, Final, final
+
+import dagger
+from dagger_clients.core import Container, Directory, Service
+from packaging.version import Version
+
+from ....base.module import (
+    PLATFORM_DAGGER_DEFAULT,
+    PlatformDaggerType,
+    PlatformType,
+    ProjectMetadata,
+    SCMType,
+)
+from ....base.utils.dagger.directory import directory_with_new_file
+from ....base.utils.dagger.file import TargetFile
+from ....base.utils.dagger.metadata import DaggerModuleMetadata
+from ....base.utils.scm.github import (
+    GitHubJobEnvironment,
+    GitHubWorkflowId,
+    GitHubWorkflowJobStep,
+    GitHubWorkflowStepInputParameter,
+    build_github_action,
+    build_github_workflow_checkout_job,
+    build_github_workflow_job,
+)
+from ....base.utils.scm.gitlab import (
+    GitLabArtifacts,
+    GitLabJobEnvironmentId,
+    GitLabStageId,
+    GitLabStageJob,
+    build_gitlab_job,
+    build_gitlab_stage_job,
+    build_gitlab_stage_name,
+)
+from ....base.utils.template import Template, TemplateFile, TemplateMapping
+from ....base.utils.vcs import VCS_PRIMARY_BRANCH
+from ...context import DistributionPackage, SDKClientModuleInitContextDirectory
+from ...module import SDKClientModule, SDKClientModuleInitializer
+from ...utils.path import (
+    DOCUMENTATION_FOLDER,
+    DOCUMENTATION_PATH,
+    SOURCE_CODE_FOLDER,
+    SOURCE_CODE_PATH,
+)
+from ...utils.python import get_package_name_canonical
+from .templates import DOCUMENTER_JINJA_ENVIRONMENT
+
+DOCSTRING_CODE_LINE_LENGTH: Final = 88
+# PINNED: upload-pages-artifact action version (2026/11/22)
+UPLOAD_PAGES_ARTIFACT_ACTION_VERSION: Final = Version("5.0.0")
+# PINNED: deploy-pages action version (2026/11/22)
+DEPLOY_PAGES_ACTION_VERSION: Final = Version("5.0.1")
+DEPLOY_PAGES_ACTION_ID: Final = "deploy_to_github_pages"
+GITHUB_PAGES_ENVIRONMENT: Final = GitHubJobEnvironment(
+    "github-pages", f"${{{{ steps.{DEPLOY_PAGES_ACTION_ID}.outputs.page_url }}}}"
+)
+
+SITE_FOLDER: Final = "site"
+SITE_PATH: Final = PurePosixPath(SITE_FOLDER)
+
+PortType = int
+PortDaggerType = Annotated[PortType, dagger.Doc("Service port")]
+PORT_DAGGER_DEFAULT: Final = 8000
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class NavNode:
+    """Represents a recursive navigation node and its generated template files.
+
+    Args:
+        title: The display title of the navigation item.
+        file_path: Optional Jinja template file path to render for this node.
+        output_directory: The relative POSIX directory path for the section.
+        output_file_name: The target file name inside ``output_directory``.
+        mapping: Optional extra template variables beyond ``title``.
+        has_summary: Whether to generate a ``SUMMARY.md`` file in ``output_directory``.
+        nav_include_file: Whether to include ``output_file_name`` in ``nav_path`` for
+            non-root directories.
+        children: Nested child navigation nodes.
+    """
+
+    title: str
+    file_path: Path | None = field(default=None, kw_only=True)
+    output_directory: PurePosixPath = field(default_factory=PurePosixPath, kw_only=True)
+    output_file_name: PurePosixPath = field(
+        default_factory=lambda: PurePosixPath("index.md"), kw_only=True
+    )
+    mapping: TemplateMapping = field(default_factory=dict, kw_only=True)
+    has_summary: bool = field(default=False, kw_only=True)
+    nav_include_file: bool = field(default=True, kw_only=True)
+    children: tuple["NavNode", ...] = field(default=(), kw_only=True)
+
+    @property
+    def nav_path(self) -> str:
+        """Build the TOML nav path.
+
+        Returns:
+            File path or trailing-slash directory.
+        """
+        if self.output_directory == PurePosixPath():
+            return str(self.output_file_name)
+        if not self.nav_include_file:
+            return f"{self.output_directory}/"
+        return str(self.output_directory / self.output_file_name)
+
+    def walk(self) -> Iterator["NavNode"]:
+        """Yield this node and all descendant nodes in pre-order traversal.
+
+        Returns:
+            An iterator over the current node followed recursively by its children.
+        """
+        yield self
+        for child in self.children:
+            yield from child.walk()
+
+
+class DocumenterInitializer(SDKClientModuleInitializer):
+    """DocumenterInitializer class."""
+
+    @classmethod
+    def _init_context_directory(
+        cls,
+        init_context_directory: SDKClientModuleInitContextDirectory,
+        sdk_dagger_module_metadata: DaggerModuleMetadata,
+        project_metadata: ProjectMetadata,
+    ) -> SDKClientModuleInitContextDirectory:
+        """Initialize and return the SDK module directory context.
+
+        Args:
+            init_context_directory: SDK module initialization directory context.
+            sdk_dagger_module_metadata: Dagger module metadata.
+            project_metadata: Project metadata.
+
+        Returns:
+            The updated SDK module initialization directory context.
+        """
+        init_context_directory = super()._init_context_directory(
+            init_context_directory, sdk_dagger_module_metadata, project_metadata
+        )
+        sdk_module_cls = Documenter
+        sdk_module_name = sdk_module_cls.name()
+        sdk_module_function = sdk_module_cls.build
+        export_path = SITE_PATH
+        # VCS
+        # exclude files folders
+        init_context_directory.vcs.exclude_files_folders.add(f"/{SITE_PATH}/")
+        # SCM
+        # GitHub
+        github_action = build_github_action(
+            sdk_module_name,
+            sdk_module_function,
+            sdk_dagger_module_metadata.target_version,
+            export_path=export_path,
+        )
+        init_context_directory.scm.github_actions_workflows.actions.add(github_action)
+        pre_steps = (build_github_workflow_checkout_job(),)
+        init_context_directory.scm.github_actions_workflows.workflows[
+            GitHubWorkflowId.QUALITY
+        ].add(build_github_workflow_job(github_action, pre_steps))
+        init_context_directory.scm.github_actions_workflows.workflows[
+            GitHubWorkflowId.DEPLOY
+        ].add(
+            build_github_workflow_job(
+                github_action,
+                pre_steps,
+                job_environment=GITHUB_PAGES_ENVIRONMENT,
+                post_steps=(
+                    GitHubWorkflowJobStep(
+                        "upload_artifact",
+                        "Upload artifact",
+                        f"actions/upload-pages-artifact@v{UPLOAD_PAGES_ARTIFACT_ACTION_VERSION}",
+                        (GitHubWorkflowStepInputParameter("path", f"{SITE_PATH}/"),),
+                    ),
+                    GitHubWorkflowJobStep(
+                        DEPLOY_PAGES_ACTION_ID,
+                        "Deploy to GitHub pages",
+                        f"actions/deploy-pages@v{DEPLOY_PAGES_ACTION_VERSION}",
+                        (),
+                    ),
+                ),
+                permissions=(
+                    ("contents", "read"),
+                    ("pages", "write"),
+                    ("id-token", "write"),
+                ),
+            ),
+        )
+        # GitLab
+        gitlab_documentation_folder_output = "public"
+        gitlab_job = build_gitlab_job(
+            sdk_module_name,
+            sdk_module_function,
+            export_path=export_path,
+            post_script=(
+                f"mkdir {gitlab_documentation_folder_output}",
+                f"cp --recursive {SITE_PATH}/* {gitlab_documentation_folder_output}/",
+            ),
+            artifacts=GitLabArtifacts(paths=(gitlab_documentation_folder_output,)),
+        )
+        init_context_directory.scm.gitlab_jobs_stages.jobs.add(gitlab_job)
+        gitlab_stage_id_quality = GitLabStageId.QUALITY
+        init_context_directory.scm.gitlab_jobs_stages.stages[
+            gitlab_stage_id_quality
+        ].add(build_gitlab_stage_job(gitlab_stage_id_quality, gitlab_job))
+        gitlab_stage_id_deploy = GitLabStageId.DEPLOY
+        gitlab_stage_deploy = GitLabStageId.DEPLOY.value
+        gitlab_job_environment_production = GitLabJobEnvironmentId.PRODUCTION.value
+        init_context_directory.scm.gitlab_jobs_stages.stages[
+            gitlab_stage_id_deploy
+        ].update(
+            {
+                build_gitlab_stage_job(
+                    gitlab_stage_id_deploy,
+                    gitlab_job,
+                    environment=gitlab_job_environment_production,
+                ),
+                GitLabStageJob(
+                    "pages",
+                    gitlab_stage_deploy.name,
+                    (build_gitlab_stage_name(gitlab_stage_id_deploy, gitlab_job),),
+                    gitlab_stage_deploy.rules,
+                    script=('echo "Deploying site"',),
+                    environment=gitlab_job_environment_production,
+                    artifacts=GitLabArtifacts((gitlab_documentation_folder_output,)),
+                ),
+            }
+        )
+        # dependency groups
+        init_context_directory.dependency_groups.add(
+            sdk_module_cls,
+            {
+                # https://github.com/mkdocstrings/python/releases/tag/1.11.0
+                # >= 1.11.0: Hook into autorefs to provide context around cross-ref
+                #   errors
+                # https://github.com/mkdocstrings/python/blob/1.11.0/pyproject.toml#L11
+                DistributionPackage(
+                    "mkdocstrings-python", Version("1.11.0"), Version("3.8")
+                ),
+                # https://github.com/zensical/zensical/releases/tag/v0.0.66
+                # >= 0.0.66: Support api-autonav plugin
+                # https://github.com/zensical/zensical/blob/v0.0.66/pyproject.toml#L37
+                DistributionPackage("zensical", Version("0.0.66"), Version("3.10")),
+            },
+        )
+
+        return init_context_directory
+
+    @final
+    @classmethod
+    def _zensical_toml_template_file(cls) -> TemplateFile:
+        """zensical.toml template file.
+
+        Returns:
+            The zensical.toml template file.
+        """
+        return TemplateFile(Path("zensical.toml"))
+
+    @classmethod
+    async def _init_directory(
+        cls,
+        init_directory: Directory,
+        init_context_directory: SDKClientModuleInitContextDirectory,
+        project_metadata: ProjectMetadata,
+        scm: SCMType,
+        platform: PlatformType,
+        container_security_audit_file: TargetFile,
+    ) -> Directory:
+        """Build the initialization directory.
+
+        Args:
+            init_directory: The dagger directory to initialize.
+            init_context_directory: SDK module initialization directory context.
+            project_metadata: Project metadata.
+            scm: Project Source Code Management (SCM) list to be targeted or configured.
+            platform: The container platform used for initialization.
+            container_security_audit_file: Container security audit file.
+
+        Returns:
+            The initialization directory.
+        """
+        init_directory = await super()._init_directory(
+            init_directory,
+            init_context_directory,
+            project_metadata,
+            scm,
+            platform,
+            container_security_audit_file,
+        )
+        # <documentation>/**/index.md
+        # <documentation>/index.md
+        # <documentation>/explanation/index.md
+        # <documentation>/how-to-guides/index.md
+        # <documentation>/reference/index.md
+        # <documentation>/reference/api-reference/index.md
+        # <documentation>/tutorials/index.md
+        index_md_path = PurePosixPath("index.md")
+        summary_md_path = Path("SUMMARY.md")
+        reference_path = PurePosixPath("reference")
+        api_reference_title = "API Reference"
+        reference_api_reference_path = reference_path / PurePosixPath("api-reference")
+        nav = (
+            NavNode(
+                title="Home",
+                file_path=Path("documentation.md"),
+            ),
+            NavNode(
+                title="Tutorials",
+                file_path=Path("tutorials.md"),
+                output_directory=PurePosixPath("tutorials"),
+                has_summary=True,
+            ),
+            NavNode(
+                title="How-To Guides",
+                file_path=Path("how_to_guides.md"),
+                output_directory=PurePosixPath("how-to-guides"),
+                has_summary=True,
+            ),
+            NavNode(
+                title="Reference",
+                file_path=Path("reference.md"),
+                output_directory=reference_path,
+                has_summary=True,
+                children=(
+                    NavNode(
+                        title=api_reference_title,
+                        file_path=Path("api_reference.md"),
+                        output_directory=reference_api_reference_path,
+                        nav_include_file=False,
+                    ),
+                ),
+            ),
+            NavNode(
+                title="Explanation",
+                file_path=Path("explanation.md"),
+                output_directory=PurePosixPath("explanation"),
+                has_summary=True,
+            ),
+        )
+        for root_node in nav:
+            for node in root_node.walk():
+                target_dir = DOCUMENTATION_PATH / node.output_directory
+                if node.file_path is not None:
+                    index_template = Template(
+                        DOCUMENTER_JINJA_ENVIRONMENT,
+                        TemplateFile(
+                            node.file_path,
+                            output_directory=target_dir,
+                            output_file_name=index_md_path,
+                        ),
+                        {"title": node.title, **node.mapping},
+                    )
+                    init_directory = directory_with_new_file(
+                        init_directory, index_template
+                    )
+                if node.has_summary:
+                    summary_template = Template(
+                        DOCUMENTER_JINJA_ENVIRONMENT,
+                        TemplateFile(
+                            summary_md_path,
+                            output_directory=target_dir,
+                        ),
+                        {},
+                    )
+                    init_directory = directory_with_new_file(
+                        init_directory, summary_template
+                    )
+        # zensical.toml
+        project_name = project_metadata.name
+        project_authors_names = ", ".join(
+            [author.name for author in project_metadata.authors]
+        )
+        zensical_toml_template_mapping = {
+            "project_name": project_name,
+            "project_authors_names": project_authors_names,
+            "project_site_path": SITE_FOLDER,
+            "edit_uri": (
+                str(PurePosixPath("edit") / VCS_PRIMARY_BRANCH / DOCUMENTATION_FOLDER)
+            ),
+            "project_docs_path": DOCUMENTATION_FOLDER,
+            "exclude_docs": str(summary_md_path),
+            "nav": nav,
+            "project_src_path": SOURCE_CODE_FOLDER,
+            "docstring_code_line_length": DOCSTRING_CODE_LINE_LENGTH,
+            "project_src_module_path": str(
+                SOURCE_CODE_PATH / get_package_name_canonical(project_name)
+            ),
+            "api_reference_title": api_reference_title,
+            "reference_api_reference_path": str(reference_api_reference_path),
+        }
+        zensical_toml_template = Template(
+            DOCUMENTER_JINJA_ENVIRONMENT,
+            cls._zensical_toml_template_file(),
+            zensical_toml_template_mapping,
+        )
+        init_directory = directory_with_new_file(init_directory, zensical_toml_template)
+        return init_directory
+
+
+@dagger.object_type
+class Documenter(SDKClientModule):
+    """Python SDK documenter."""
+
+    @staticmethod
+    def _initializer_cls() -> type[DocumenterInitializer]:
+        """Initializer class.
+
+        Returns:
+            The initializer class.
+        """
+        return DocumenterInitializer
+
+    @final
+    @classmethod
+    def __document(cls, container: Container) -> Directory:
+        """Document pipeline.
+
+        Args:
+            container: Project container.
+
+        Returns:
+            The directory with the documentation files.
+        """
+        initializer = cls._initializer_cls()
+        zensical_toml_file_name = initializer._zensical_toml_template_file().output_path
+        zensical_command = cls._build_uv_run_command(
+            ["zensical", "build", f"--config-file={zensical_toml_file_name}"]
+        )
+        return container.with_exec(zensical_command).directory(SITE_FOLDER)
+
+    @final
+    @dagger.function(doc="Build project documentation.")
+    async def build(
+        self, *, platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT
+    ) -> Directory:
+        """Build project documentation.
+
+        Args:
+            platform: The container platform.
+
+        Returns:
+            A directory with the generated documentation.
+
+        Raises:
+            dagger.ExecError: If documentation generation fails.
+        """
+        source = self.source
+        exclude = []
+        container = await self._exec_container(source, exclude, platform)
+        return self.__document(container)
+
+    @final
+    @dagger.function(doc="Serve project documentation.")
+    async def serve(
+        self,
+        *,
+        port: PortDaggerType = PORT_DAGGER_DEFAULT,
+        platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT,
+    ) -> Service:
+        """Serve project documentation.
+
+        Args:
+            port: Service port.
+            platform: The container platform.
+
+        Returns:
+            Serves the generated documentation.
+
+        Raises:
+            dagger.ExecError: If documentation generation fails.
+        """
+        source = self.source
+        exclude = []
+        container = await self._exec_container(source, exclude, platform)
+        site = self.__document(container)
+        initializer = self._initializer_cls()
+        zensical_toml_file_name = initializer._zensical_toml_template_file().output_path
+        zensical_command = self._build_uv_run_command(
+            [
+                "zensical",
+                "serve",
+                f"--config-file={zensical_toml_file_name}",
+                f"--dev-addr=0.0.0.0:{port}",
+            ]
+        )
+        return (
+            container.with_directory(SITE_FOLDER, site)
+            .with_exposed_port(port)
+            .as_service(args=zensical_command)
+        )
+
+
+sdk_module: Final = Documenter

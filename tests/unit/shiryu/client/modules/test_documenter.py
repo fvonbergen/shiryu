@@ -6,7 +6,11 @@ import dagger
 import pytest
 from dagger_clients.core import Platform, core
 from unit.shiryu.client.modules.common import PROJECT_NAME_DEFAULT, Paths
-from unit.shiryu.client.modules.init import TestCaseInit, build_test_cases_init
+from unit.shiryu.client.modules.init import (
+    TestCaseInit,
+    build_test_cases_init,
+    filter_git_object_paths,
+)
 
 from shiryu.base.module import SCMType
 from shiryu.base.utils.dagger.function import ProjectNameType
@@ -26,29 +30,31 @@ def documenter_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
         The tester initializer paths.
     """
     return (
-        *((".gitlab/jobs/.documenter_document.yml",) if SCM.GITLAB in scm else ()),
         *(
             (
-                ".github/",
                 ".github/actions/",
-                ".github/actions/documenter_document/",
-                ".github/actions/documenter_document/action.yml",
+                ".github/actions/documenter_build/",
+                ".github/actions/documenter_build/action.yml",
             )
             if SCM.GITHUB in scm
             else ()
         ),
+        *((".gitlab/jobs/.documenter_build.yml",) if SCM.GITLAB in scm else ()),
         *(
             "docs/",
-            "docs/SUMMARY.md",
             "docs/explanation/",
+            "docs/explanation/SUMMARY.md",
             "docs/explanation/index.md",
             "docs/how-to-guides/",
+            "docs/how-to-guides/SUMMARY.md",
             "docs/how-to-guides/index.md",
             "docs/reference/",
             "docs/reference/api-reference/",
             "docs/reference/api-reference/index.md",
+            "docs/reference/SUMMARY.md",
             "docs/reference/index.md",
             "docs/tutorials/",
+            "docs/tutorials/SUMMARY.md",
             "docs/tutorials/index.md",
             "docs/index.md",
             "zensical.toml",
@@ -78,8 +84,14 @@ async def test_documenter_init(
         scm=inputs.scm,
         platform=inputs.platform,
     )
+    actual_removed, actual_filtered = filter_git_object_paths(
+        tuple(await init_changeset.added_paths())
+    )
+    expected_removed, expected_filtered = filter_git_object_paths(
+        test_case.output.paths
+    )
 
-    assert tuple(await init_changeset.added_paths()) == test_case.output.paths
+    assert (actual_removed, actual_filtered) == (expected_removed, expected_filtered)
 
 
 @pytest.mark.asyncio
@@ -101,14 +113,12 @@ async def test_documenter_document_without_keyword(
         project_name=project_name, is_update=is_update, scm=scm, platform=platform
     )
     init_source = source.with_changes(init_changeset)
-    site_changeset = await (
+    site_directory = await (
         await Documenter.create(ws=init_source.as_workspace())
-    ).document(platform=platform)
+    ).build(platform=platform)
     package_name_canonical = get_package_name_canonical(project_name)
     expected_changeset_patterns = (
         r"^404\.html$",
-        r"^SUMMARY/$",
-        r"^SUMMARY/index\.html$",
         r"^assets/$",
         r"^assets/images/$",
         r"^assets/images/favicon\.png$",
@@ -144,11 +154,9 @@ async def test_documenter_document_without_keyword(
         r"^tutorials/index\.html$",
     )
 
-    for changeset, pattern in zip(
-        await (await init_source.with_changes(site_changeset)).glob("**/*"),
-        expected_changeset_patterns,
-        strict=True,
+    for entry, pattern in zip(
+        await site_directory.glob("**/*"), expected_changeset_patterns, strict=True
     ):
-        assert re.compile(pattern).fullmatch(changeset), (
-            f"Failed matching '{changeset}' against '{pattern}'"
+        assert re.compile(pattern).fullmatch(entry), (
+            f"Failed matching '{entry}' against '{pattern}'"
         )
