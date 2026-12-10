@@ -5,7 +5,7 @@ include:
   extends: .dagger
   variables:
     PLATFORM: "linux/amd64"
-    SDK_GIT_REF_NAME: "main"
+    SDK_GIT_REF_NAME: "feat/more-features"
   script:
     - dagger --load-module=gitlab.com/fvonbergen1/shiryu@${SDK_GIT_REF_NAME} api call documenter document --platform="${PLATFORM}" export --path=./site
     - mkdir public

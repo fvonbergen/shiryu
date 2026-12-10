@@ -7,6 +7,6 @@ include:
     PLATFORM: "linux/amd64"
     REPOSITORY_TOKEN_: "env://REPOSITORY_TOKEN"
     REPOSITORY_URL: "${REPOSITORY_URL}"
-    SDK_GIT_REF_NAME: "main"
+    SDK_GIT_REF_NAME: "feat/more-features"
   script:
     - dagger --load-module=gitlab.com/fvonbergen1/shiryu@${SDK_GIT_REF_NAME} api call builder publish --platform="${PLATFORM}" --repository-token="${REPOSITORY_TOKEN_}" --repository-url="${REPOSITORY_URL}"

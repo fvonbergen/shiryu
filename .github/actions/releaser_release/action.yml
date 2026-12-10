@@ -9,7 +9,7 @@ inputs:
     default: "x-access-token"
   branch:
     description: "Branch to release from and push the release commit to"
-    default: "main"
+    default: "feat/more-features"
   dagger_cloud_token:
     description: "Dagger cloud token"
   platform:
@@ -18,7 +18,7 @@ inputs:
   sdk_git_ref_name:
     description: "shiryu git ref name"
     required: false
-    default: "main"
+    default: "feat/more-features"
   vcs_user_email:
     description: "VCS user email used for the release commit"
     default: "ci@shiryu.dev"

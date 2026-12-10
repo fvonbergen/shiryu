@@ -14,7 +14,7 @@ inputs:
   sdk_git_ref_name:
     description: "shiryu git ref name"
     required: false
-    default: "main"
+    default: "feat/more-features"
 
 runs:
   using: "composite"
