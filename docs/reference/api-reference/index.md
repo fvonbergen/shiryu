@@ -2,9 +2,13 @@
 title: API Reference
 ---
 
-> **An API reference is a comprehensive, technical manual that serves as the definitive blueprint
-and source of truth for an Application Programming Interface (API).**
-> Unlike high-level tutorials or conceptual guides that teach you how to build a project, the API
-reference acts as a technical contract. It provides an exhaustive, granular rundown of every single
-function, class, or endpoint available, detailing exactly how to format requests and what responses
-to expect.
+This reference describes the Dagger API exposed by Shiryu's Python SDK. Its pages are generated
+from the implementation in `src/shiryu/`, using the source code's type annotations and Google-style
+docstrings.
+
+Use the generated entries in the navigation to look up an object or function. Entries document the
+available arguments, types, defaults, and return values where they are declared in the code.
+
+This reference describes the API; it does not walk through a task. For instructions, see the
+[how-to guides](../../how-to-guides/index.md). For an overview of the SDK and its design, see
+[What is Shiryu?](../../explanation/what-is-shiryu.md).
