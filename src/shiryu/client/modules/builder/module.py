@@ -236,7 +236,7 @@ class Builder(SDKClientModule):
                 "uv",
                 "publish",
                 f"--publish-url={repository_url}",
-                str(cls._distributable_output_path(platform)),
+                str(cls._distributable_output_path(platform) / "*"),
             ]
         )
         if repository_user:
