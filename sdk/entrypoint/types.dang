@@ -21,7 +21,8 @@ type ModuleTypes {
           function("publish", typeDef.withOptional(true).withKind(TypeDefKind.VOID_KIND))
             .withDescription("Publish project distributable.")
             .withArg("repository_url", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Repository to push distributable")
-            .withArg("repository_token", typeDef.withObject("Secret"), description: "Repository token")
+            .withArg("repository_token", typeDef.withObject("Secret"), description: "Repository token (used as password with a username)")
+            .withArg("repository_user", typeDef.withOptional(true).withObject("Secret").withOptional(true), description: "Repository user", defaultValue: ("null" :: Dagger.JSON!))
             .withArg("platform", typeDef.withScalar("Platform", description: "The platform config OS and architecture in a Container.  The format\nis [os]/[platform]/[version] (e.g., \"darwin/arm64/v7\",\n\"windows/amd64\", \"linux/arm64\"). "), description: "Platform config OS and architecture in a Container", defaultValue: ("\"linux/amd64\"" :: Dagger.JSON!))
         )
         .withFunction(

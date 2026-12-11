@@ -32,8 +32,14 @@ from ...utils.dagger.client import container_uv
 from ...utils.path import DISTRIBUTABLE_FOLDER, DISTRIBUTABLE_PATH
 
 RepositoryUrlDaggerType = Annotated[str, dagger.Doc("Repository to push distributable")]
-RepositoryUserDaggerType = Annotated[str, dagger.Doc("Repository user")]
-RepositoryTokenDaggerType = Annotated[Secret, dagger.Doc("Repository token")]
+OptionalRepositoryUserType = Secret | None
+OptionalRepositoryUserDaggerType = Annotated[
+    OptionalRepositoryUserType, dagger.Doc("Repository user")
+]
+OPTIONAL_REPOSITORY_USER_DAGGER_DEFAULT: Final = None
+RepositoryTokenDaggerType = Annotated[
+    Secret, dagger.Doc("Repository token (used as password with a username)")
+]
 
 
 class BuilderInitializer(SDKClientModuleInitializer):
@@ -212,6 +218,7 @@ class Builder(SDKClientModule):
         container: Container,
         repository_url: RepositoryUrlDaggerType,
         repository_token: RepositoryTokenDaggerType,
+        repository_user: OptionalRepositoryUserType,
         platform: PlatformType,
     ) -> None:
         """Publish distributable.
@@ -219,7 +226,8 @@ class Builder(SDKClientModule):
         Args:
             container: SDK container with project distributable.
             repository_url: Repository to push distributable.
-            repository_token: Repository token.
+            repository_token: Repository token (used as password with a username).
+            repository_user: Repository user.
             platform: The container platform.
         """
         container = cls.__build_container(container, platform, True)
@@ -231,11 +239,15 @@ class Builder(SDKClientModule):
                 str(cls._distributable_output_path(platform)),
             ]
         )
-        await (
-            container.with_secret_variable("UV_PUBLISH_TOKEN", repository_token)
-            .with_exec(deploy_command)
-            .sync()
-        )
+        if repository_user:
+            container = container.with_secret_variable(
+                "UV_PUBLISH_USERNAME", repository_user
+            ).with_secret_variable("UV_PUBLISH_PASSWORD", repository_token)
+        else:
+            container = container.with_secret_variable(
+                "UV_PUBLISH_TOKEN", repository_token
+            )
+        await container.with_exec(deploy_command).sync()
 
     @final
     @dagger.function(doc="Build distributable for the project.")
@@ -262,13 +274,17 @@ class Builder(SDKClientModule):
         repository_url: RepositoryUrlDaggerType,
         repository_token: RepositoryTokenDaggerType,
         *,
+        repository_user: OptionalRepositoryUserDaggerType = (
+            OPTIONAL_REPOSITORY_USER_DAGGER_DEFAULT
+        ),
         platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT,
     ) -> None:
         """Publish project distributable.
 
         Args:
             repository_url: Repository to push distributable.
-            repository_token: Repository token.
+            repository_token: Repository token (used as password with a username).
+            repository_user: Repository user.
             platform: The container platform.
 
         Returns:
@@ -276,7 +292,9 @@ class Builder(SDKClientModule):
         """
         exclude = []
         container = await self._exec_container(self.source, exclude, platform)
-        await self.__publish(container, repository_url, repository_token, platform)
+        await self.__publish(
+            container, repository_url, repository_token, repository_user, platform
+        )
 
     @final
     @dagger.function(doc="Test installability and uninstallability for the project.")

@@ -8,7 +8,7 @@ inputs:
     description: "Platform config OS and architecture in a Container"
     default: "linux/amd64"
   repository_token:
-    description: "Repository token"
+    description: "Repository token (used as password with a username)"
   repository_url:
     description: "Repository to push distributable"
   sdk_git_ref_name:
