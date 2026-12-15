@@ -38,7 +38,6 @@ jobs:
         uses: "./.github/actions/documenter_build"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"
       - id: upload_artifact
         name: Upload artifact

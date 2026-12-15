@@ -11,10 +11,6 @@ inputs:
     description: "Repository token (used as password with a username)"
   repository_url:
     description: "Repository to push distributable"
-  sdk_git_ref_name:
-    description: "shiryu git ref name"
-    required: false
-    default: ${{ github.sha }}
 
 runs:
   using: "composite"
@@ -27,6 +23,5 @@ runs:
       with:
         version: "v1.0.0-beta.32"
         verb: call
-        module: github.com/fvonbergen/shiryu@${{ inputs.sdk_git_ref_name }}
-        args: builder publish --platform="${{ inputs.platform }}" --repository-token=env://REPOSITORY_TOKEN --repository-url="${{ inputs.repository_url }}"
+        args: shiryu builder publish --platform="${{ inputs.platform }}" --repository-token=env://REPOSITORY_TOKEN --repository-url="${{ inputs.repository_url }}"
         cloud-token: ${{ inputs.dagger_cloud_token }}

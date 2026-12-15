@@ -113,20 +113,18 @@ class LinterInitializer(SDKClientModuleInitializer):
             f"/{cls._ruff_cache_folder()}/"
         )
         # SCM
-        sdk_dagger_module_metadata_git_ref_name = (
-            sdk_dagger_module_metadata.git_ref_name
-        )
         # GitHub
+        dagger_target_version = sdk_dagger_module_metadata.target_version
         github_action_linter_lint_code = build_github_action(
-            sdk_module_name, sdk_module_function_lint_code, sdk_dagger_module_metadata
+            sdk_module_name, sdk_module_function_lint_code, dagger_target_version
         )
         github_action_linter_lint_documentation = build_github_action(
             sdk_module_name,
             sdk_module_function_lint_documentation,
-            sdk_dagger_module_metadata,
+            dagger_target_version,
         )
         github_action_linter_lint_vcs = build_github_action(
-            sdk_module_name, sdk_module_function_lint_vcs, sdk_dagger_module_metadata
+            sdk_module_name, sdk_module_function_lint_vcs, dagger_target_version
         )
         init_context_directory.scm.github_actions_workflows.actions.update(
             {
@@ -140,19 +138,12 @@ class LinterInitializer(SDKClientModuleInitializer):
             GitHubWorkflowId.QUALITY
         ].update(
             {
+                build_github_workflow_job(github_action_linter_lint_code, pre_steps),
                 build_github_workflow_job(
-                    github_action_linter_lint_code,
-                    sdk_dagger_module_metadata_git_ref_name,
-                    pre_steps,
-                ),
-                build_github_workflow_job(
-                    github_action_linter_lint_documentation,
-                    sdk_dagger_module_metadata_git_ref_name,
-                    pre_steps,
+                    github_action_linter_lint_documentation, pre_steps
                 ),
                 build_github_workflow_job(
                     github_action_linter_lint_vcs,
-                    sdk_dagger_module_metadata_git_ref_name,
                     (
                         build_github_workflow_checkout_job(
                             (GitHubWorkflowStepInputParameter("fetch-depth", "0"),)
@@ -163,19 +154,14 @@ class LinterInitializer(SDKClientModuleInitializer):
         )
         # GitLab
         gitlab_job_linter_lint_code = build_gitlab_job(
-            sdk_module_name,
-            sdk_module_function_lint_code,
-            sdk_dagger_module_metadata_git_ref_name,
+            sdk_module_name, sdk_module_function_lint_code
         )
         gitlab_job_linter_lint_documentation = build_gitlab_job(
-            sdk_module_name,
-            sdk_module_function_lint_documentation,
-            sdk_dagger_module_metadata_git_ref_name,
+            sdk_module_name, sdk_module_function_lint_documentation
         )
         gitlab_job_linter_lint_vcs = build_gitlab_job(
             sdk_module_name,
             sdk_module_function_lint_vcs,
-            sdk_dagger_module_metadata_git_ref_name,
             variables=(
                 GitLabVariable("GIT_STRATEGY", "fetch"),
                 GitLabVariable("GIT_DEPTH", "0"),

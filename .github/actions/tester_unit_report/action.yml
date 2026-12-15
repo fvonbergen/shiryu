@@ -7,10 +7,6 @@ inputs:
   platform:
     description: "Platform config OS and architecture in a Container"
     default: "linux/amd64"
-  sdk_git_ref_name:
-    description: "shiryu git ref name"
-    required: false
-    default: ${{ github.sha }}
 
 runs:
   using: "composite"
@@ -21,6 +17,5 @@ runs:
       with:
         version: "v1.0.0-beta.32"
         verb: call
-        module: github.com/fvonbergen/shiryu@${{ inputs.sdk_git_ref_name }}
-        args: tester unit-report --platform="${{ inputs.platform }}"
+        args: shiryu tester unit-report --platform="${{ inputs.platform }}"
         cloud-token: ${{ inputs.dagger_cloud_token }}

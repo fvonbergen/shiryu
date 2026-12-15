@@ -5,6 +5,5 @@ include:
   extends: .dagger
   variables:
     PLATFORM: "linux/amd64"
-    SDK_GIT_REF_NAME: $CI_COMMIT_SHA
   script:
-    - dagger call --load-module=gitlab.com/fvonbergen1/shiryu@${SDK_GIT_REF_NAME} linter lint-code --platform="${PLATFORM}"
+    - dagger call shiryu linter lint-code --platform="${PLATFORM}"

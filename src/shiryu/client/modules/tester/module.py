@@ -94,29 +94,22 @@ class TesterInitializer(SDKClientModuleInitializer):
         sdk_module_name = sdk_module_cls.name()
         sdk_module_function = sdk_module_cls.unit_report
         # SCM
-        sdk_dagger_module_metadata_git_ref_name = (
-            sdk_dagger_module_metadata.git_ref_name
-        )
         # GitHub
         github_action = build_github_action(
-            sdk_module_name, sdk_module_function, sdk_dagger_module_metadata
+            sdk_module_name,
+            sdk_module_function,
+            sdk_dagger_module_metadata.target_version,
         )
         init_context_directory.scm.github_actions_workflows.actions.add(github_action)
         init_context_directory.scm.github_actions_workflows.workflows[
             GitHubWorkflowId.QUALITY
         ].add(
             build_github_workflow_job(
-                github_action,
-                sdk_dagger_module_metadata_git_ref_name,
-                (build_github_workflow_checkout_job(),),
+                github_action, (build_github_workflow_checkout_job(),)
             )
         )
         # GitLab
-        gitlab_job = build_gitlab_job(
-            sdk_module_name,
-            sdk_module_function,
-            sdk_dagger_module_metadata_git_ref_name,
-        )
+        gitlab_job = build_gitlab_job(sdk_module_name, sdk_module_function)
         init_context_directory.scm.gitlab_jobs_stages.jobs.add(gitlab_job)
         gitlab_stage_id_quality = GitLabStageId.QUALITY
         init_context_directory.scm.gitlab_jobs_stages.stages[

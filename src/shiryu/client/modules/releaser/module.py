@@ -143,12 +143,11 @@ class ReleaserInitializer(SDKClientModuleInitializer):
         sdk_module_name = sdk_module_cls.name()
         sdk_module_function = sdk_module_cls.release
         # SCM
-        sdk_dagger_module_metadata_git_ref_name = (
-            sdk_dagger_module_metadata.git_ref_name
-        )
         # GitHub
         github_action = build_github_action(
-            sdk_module_name, sdk_module_function, sdk_dagger_module_metadata
+            sdk_module_name,
+            sdk_module_function,
+            sdk_dagger_module_metadata.target_version,
         )
         init_context_directory.scm.github_actions_workflows.actions.add(github_action)
         init_context_directory.scm.github_actions_workflows.workflows[
@@ -156,7 +155,6 @@ class ReleaserInitializer(SDKClientModuleInitializer):
         ].add(
             build_github_workflow_job(
                 github_action,
-                sdk_dagger_module_metadata_git_ref_name,
                 (
                     build_github_workflow_checkout_job(
                         (GitHubWorkflowStepInputParameter("fetch-depth", "0"),)
@@ -170,7 +168,6 @@ class ReleaserInitializer(SDKClientModuleInitializer):
         gitlab_job = build_gitlab_job(
             sdk_module_name,
             sdk_module_function,
-            sdk_dagger_module_metadata_git_ref_name,
             variables=(
                 GitLabVariable("GIT_STRATEGY", "fetch"),
                 GitLabVariable("GIT_DEPTH", "0"),

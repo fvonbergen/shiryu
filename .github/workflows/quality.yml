@@ -23,7 +23,6 @@ jobs:
         uses: "./.github/actions/auditor_audit"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"
   builder_test:
     name: Builder test
@@ -37,7 +36,6 @@ jobs:
         uses: "./.github/actions/builder_test"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"
   checker_check:
     name: Checker check
@@ -51,7 +49,6 @@ jobs:
         uses: "./.github/actions/checker_check"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"
   documenter_build:
     name: Documenter build
@@ -65,7 +62,6 @@ jobs:
         uses: "./.github/actions/documenter_build"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"
   linter_lint_code:
     name: Linter lint-code
@@ -79,7 +75,6 @@ jobs:
         uses: "./.github/actions/linter_lint_code"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"
   linter_lint_documentation:
     name: Linter lint-documentation
@@ -93,7 +88,6 @@ jobs:
         uses: "./.github/actions/linter_lint_documentation"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"
   linter_lint_vcs:
     name: Linter lint-vcs
@@ -109,7 +103,6 @@ jobs:
         uses: "./.github/actions/linter_lint_vcs"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           commit_scope: "branch"
           platform: "linux/amd64"
   tester_unit_report:
@@ -124,5 +117,4 @@ jobs:
         uses: "./.github/actions/tester_unit_report"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"

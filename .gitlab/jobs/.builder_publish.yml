@@ -7,6 +7,5 @@ include:
     PLATFORM: "linux/amd64"
     REPOSITORY_TOKEN_: "env://REPOSITORY_TOKEN"
     REPOSITORY_URL: "${REPOSITORY_URL}"
-    SDK_GIT_REF_NAME: $CI_COMMIT_SHA
   script:
-    - dagger call --load-module=gitlab.com/fvonbergen1/shiryu@${SDK_GIT_REF_NAME} builder publish --platform="${PLATFORM}" --repository-token="${REPOSITORY_TOKEN_}" --repository-url="${REPOSITORY_URL}"
+    - dagger call shiryu builder publish --platform="${PLATFORM}" --repository-token="${REPOSITORY_TOKEN_}" --repository-url="${REPOSITORY_URL}"

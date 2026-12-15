@@ -25,7 +25,6 @@ jobs:
         uses: "./.github/actions/builder_publish"
         with:
           dagger_cloud_token: ${{ secrets.DAGGER_CLOUD_TOKEN }}
-          sdk_git_ref_name: "main"
           platform: "linux/amd64"
           repository_token: ${{ secrets.REPOSITORY_TOKEN }}
           repository_url: ${{ secrets.REPOSITORY_URL }}

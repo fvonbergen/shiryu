@@ -11,7 +11,7 @@ from dagger_clients.core import Directory
 from ...._package import SDK_PACKAGE_NAME
 from ..case import to_kebab_case, to_snake_case
 from ..dagger.directory import directory_with_new_file
-from ..dagger.metadata import DaggerModuleMetadata
+from ..dagger.metadata import DaggerTargetVersion
 from ..template import Template, TemplateFile
 from ..vcs import VCS_PRIMARY_BRANCH
 from .common import (
@@ -285,7 +285,7 @@ def github_init(
 def build_github_action(
     sdk_module_name: str,
     sdk_module_function: FunctionType,
-    sdk_dagger_module_metadata: DaggerModuleMetadata,
+    dagger_target_version: DaggerTargetVersion,
     *,
     export_path: PurePosixPath | None = None,
 ) -> GitHubAction:
@@ -294,7 +294,7 @@ def build_github_action(
     Args:
         sdk_module_name: Target SDK module name.
         sdk_module_function: SDK function invoked by the action.
-        sdk_dagger_module_metadata: Metadata with target version and Git ref.
+        dagger_target_version: Dagger target version.
         export_path: Optional output path exported from the Dagger call.
 
     Returns:
@@ -323,15 +323,8 @@ def build_github_action(
         )
         for parameter in sdk_module_function_parameters
     ]
-    sdk_git_ref_name_input_name = "sdk_git_ref_name"
     github_action_inputs: GitHubActionInputs = {
-        GitHubActionInput("dagger_cloud_token", "Dagger cloud token", None, None),
-        GitHubActionInput(
-            sdk_git_ref_name_input_name,
-            f"{SDK_PACKAGE_NAME} git ref name",
-            "false",
-            sdk_dagger_module_metadata.git_ref_name,
-        ),
+        GitHubActionInput("dagger_cloud_token", "Dagger cloud token", None, None)
     }
     for parameter in sdk_module_function_parameters:
         github_action_inputs.add(
@@ -358,19 +351,16 @@ def build_github_action(
                 ),
                 (
                     GitHubWorkflowStepInputParameter(
-                        "version", f'"{sdk_dagger_module_metadata.target_version}"'
+                        "version", f'"{dagger_target_version}"'
                     ),
                     GitHubWorkflowStepInputParameter("verb", "call"),
-                    GitHubWorkflowStepInputParameter(
-                        "module",
-                        f"github.com/fvonbergen/{SDK_PACKAGE_NAME}@"
-                        f"${{{{ inputs.{sdk_git_ref_name_input_name} }}}}",
-                    ),
                     GitHubWorkflowStepInputParameter(
                         "args",
                         " ".join(
                             [
-                                f"{sdk_module_name} {sdk_module_function_name}",
+                                SDK_PACKAGE_NAME,
+                                sdk_module_name,
+                                sdk_module_function_name,
                                 *formatted_parameters,
                                 *export_chain,
                             ]
@@ -418,7 +408,6 @@ def build_github_workflow_checkout_job(
 
 def build_github_workflow_job(  # noqa: PLR0913
     github_action: GitHubAction,
-    sdk_dagger_module_git_ref_name: str,
     pre_steps: GitHubWorkflowJobSteps,
     *,
     job_environment: GitHubJobEnvironment | None = None,
@@ -432,7 +421,6 @@ def build_github_workflow_job(  # noqa: PLR0913
 
     Args:
         github_action: GitHub Action invoked within the job.
-        sdk_dagger_module_git_ref_name: Git ref name passed to the action's SDK input.
         pre_steps: Steps executed before the action step.
         job_environment: Optional GitHub deployment environment configuration.
         post_steps: Steps executed after the action step.
@@ -464,9 +452,6 @@ def build_github_workflow_job(  # noqa: PLR0913
         (
             GitHubWorkflowStepInputParameter(
                 "dagger_cloud_token", "${{ secrets.DAGGER_CLOUD_TOKEN }}"
-            ),
-            GitHubWorkflowStepInputParameter(
-                "sdk_git_ref_name", f'"{sdk_dagger_module_git_ref_name}"'
             ),
             *action_step_input_parameters,
         ),

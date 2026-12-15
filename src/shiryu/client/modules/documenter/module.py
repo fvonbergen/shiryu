@@ -112,31 +112,23 @@ class DocumenterInitializer(SDKClientModuleInitializer):
         # exclude files folders
         init_context_directory.vcs.exclude_files_folders.add(f"/{SITE_PATH}/")
         # SCM
-        sdk_dagger_module_metadata_git_ref_name = (
-            sdk_dagger_module_metadata.git_ref_name
-        )
         # GitHub
         github_action = build_github_action(
             sdk_module_name,
             sdk_module_function,
-            sdk_dagger_module_metadata,
+            sdk_dagger_module_metadata.target_version,
             export_path=export_path,
         )
         init_context_directory.scm.github_actions_workflows.actions.add(github_action)
         pre_steps = (build_github_workflow_checkout_job(),)
         init_context_directory.scm.github_actions_workflows.workflows[
             GitHubWorkflowId.QUALITY
-        ].add(
-            build_github_workflow_job(
-                github_action, sdk_dagger_module_metadata_git_ref_name, pre_steps
-            )
-        )
+        ].add(build_github_workflow_job(github_action, pre_steps))
         init_context_directory.scm.github_actions_workflows.workflows[
             GitHubWorkflowId.DEPLOY
         ].add(
             build_github_workflow_job(
                 github_action,
-                sdk_dagger_module_metadata_git_ref_name,
                 pre_steps,
                 job_environment=GITHUB_PAGES_ENVIRONMENT,
                 post_steps=(
@@ -165,7 +157,6 @@ class DocumenterInitializer(SDKClientModuleInitializer):
         gitlab_job = build_gitlab_job(
             sdk_module_name,
             sdk_module_function,
-            sdk_dagger_module_metadata_git_ref_name,
             export_path=export_path,
             post_script=(
                 f"mkdir {gitlab_documentation_folder_output}",

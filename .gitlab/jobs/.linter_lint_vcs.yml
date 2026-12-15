@@ -8,9 +8,8 @@ include:
     GIT_DEPTH: "0"
     GIT_STRATEGY: "fetch"
     PLATFORM: "linux/amd64"
-    SDK_GIT_REF_NAME: $CI_COMMIT_SHA
   script:
     - git fetch origin +main:refs/heads/main || true
     - TARGET_BRANCH="${CI_MERGE_REQUEST_SOURCE_BRANCH_NAME:-$CI_COMMIT_BRANCH}"
     - if [ -n "$TARGET_BRANCH" ]; then git checkout -B "$TARGET_BRANCH" "$CI_COMMIT_SHA"; fi
-    - dagger call --load-module=gitlab.com/fvonbergen1/shiryu@${SDK_GIT_REF_NAME} linter lint-vcs --commit-scope="${COMMIT_SCOPE}" --platform="${PLATFORM}"
+    - dagger call shiryu linter lint-vcs --commit-scope="${COMMIT_SCOPE}" --platform="${PLATFORM}"

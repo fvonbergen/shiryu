@@ -272,7 +272,6 @@ def _gitlab_param_manage(
 def build_gitlab_job(  # noqa: PLR0913
     sdk_module_name: str,
     sdk_module_function: FunctionType,
-    sdk_dagger_module_git_ref_name: str,
     *,
     variables: GitLabVariables = (),
     pre_script: GitLabScript = (),
@@ -285,7 +284,6 @@ def build_gitlab_job(  # noqa: PLR0913
     Args:
         sdk_module_name: Target SDK module name.
         sdk_module_function: SDK function invoked by the job.
-        sdk_dagger_module_git_ref_name: Git ref used to load the Dagger module.
         variables: Extra GitLab CI variables for the job.
         pre_script: Commands run before the Dagger call.
         export_path: Optional output path exported from the Dagger call.
@@ -308,9 +306,6 @@ def build_gitlab_job(  # noqa: PLR0913
     job_name = f".{
         to_snake_case(f'{sdk_module_name_title}{sdk_module_function_name.title()}')
     }"
-    sdk_git_ref_name_gitlab_variable = GitLabVariable(
-        "SDK_GIT_REF_NAME", sdk_dagger_module_git_ref_name
-    )
 
     if sdk_module_function_parameters:
         param_variables, formatted_parameters = zip(
@@ -319,17 +314,14 @@ def build_gitlab_job(  # noqa: PLR0913
     else:
         param_variables, formatted_parameters = (), ()
 
-    job_variables = (sdk_git_ref_name_gitlab_variable, *variables, *param_variables)
+    job_variables = (*variables, *param_variables)
 
-    # TODO: we can look for best ways to know where the url of the module is located
-    sdk_module_gitlab_url = f"gitlab.com/fvonbergen1/{SDK_PACKAGE_NAME}"
     dagger_call_script = " ".join(
         [
-            (
-                "dagger call "
-                f"--load-module={sdk_module_gitlab_url}@${{{sdk_git_ref_name_gitlab_variable.name}}}"
-                f" {sdk_module_name} {sdk_module_function_name}"
-            ),
+            "dagger call",
+            SDK_PACKAGE_NAME,
+            sdk_module_name,
+            sdk_module_function_name,
             *formatted_parameters,
             *export_chain,
         ],

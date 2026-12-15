@@ -75,15 +75,13 @@ class BuilderInitializer(SDKClientModuleInitializer):
             f"/{DISTRIBUTABLE_FOLDER}/"
         )
         # SCM
-        sdk_dagger_module_metadata_git_ref_name = (
-            sdk_dagger_module_metadata.git_ref_name
-        )
         # GitHub
+        dagger_target_version = sdk_dagger_module_metadata.target_version
         github_action_builder_publish = build_github_action(
-            sdk_module_name, sdk_module_function_publish, sdk_dagger_module_metadata
+            sdk_module_name, sdk_module_function_publish, dagger_target_version
         )
         github_action_builder_test = build_github_action(
-            sdk_module_name, sdk_module_function_test, sdk_dagger_module_metadata
+            sdk_module_name, sdk_module_function_test, dagger_target_version
         )
         init_context_directory.scm.github_actions_workflows.actions.update(
             {github_action_builder_publish, github_action_builder_test}
@@ -91,32 +89,16 @@ class BuilderInitializer(SDKClientModuleInitializer):
         pre_steps = (build_github_workflow_checkout_job(),)
         init_context_directory.scm.github_actions_workflows.workflows[
             GitHubWorkflowId.PUBLISH
-        ].add(
-            build_github_workflow_job(
-                github_action_builder_publish,
-                sdk_dagger_module_metadata_git_ref_name,
-                pre_steps,
-            )
-        )
+        ].add(build_github_workflow_job(github_action_builder_publish, pre_steps))
         init_context_directory.scm.github_actions_workflows.workflows[
             GitHubWorkflowId.QUALITY
-        ].add(
-            build_github_workflow_job(
-                github_action_builder_test,
-                sdk_dagger_module_metadata_git_ref_name,
-                pre_steps,
-            )
-        )
+        ].add(build_github_workflow_job(github_action_builder_test, pre_steps))
         # GitLab
         gitlab_job_builder_publish = build_gitlab_job(
-            sdk_module_name,
-            sdk_module_function_publish,
-            sdk_dagger_module_metadata_git_ref_name,
+            sdk_module_name, sdk_module_function_publish
         )
         gitlab_job_builder_test = build_gitlab_job(
-            sdk_module_name,
-            sdk_module_function_test,
-            sdk_dagger_module_metadata_git_ref_name,
+            sdk_module_name, sdk_module_function_test
         )
         init_context_directory.scm.gitlab_jobs_stages.jobs.update(
             {gitlab_job_builder_publish, gitlab_job_builder_test}
