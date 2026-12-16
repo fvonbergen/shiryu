@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 
 [[package]]
@@ -1399,6 +1399,8 @@ dependencies = [
     { name = "dagger-io" },
     { name = "jinja2" },
     { name = "packaging" },
+    { name = "requests" },
+    { name = "tomlkit" },
 ]
 
 [package.dev-dependencies]
@@ -1438,6 +1440,8 @@ requires-dist = [
     { name = "dagger-io", specifier = "==1.0.0b32" },
     { name = "jinja2", specifier = ">=3.0.0" },
     { name = "packaging", specifier = ">=23.2" },
+    { name = "requests", specifier = ">=2.34.2" },
+    { name = "tomlkit", specifier = ">=0.13.3" },
 ]
 
 [package.metadata.requires-dev]

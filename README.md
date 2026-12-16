@@ -71,7 +71,7 @@ DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger \
   call                                \
     shiryu                            \
       generate                        \
-        --is-update
+        --override
 ```
 
 List commands:

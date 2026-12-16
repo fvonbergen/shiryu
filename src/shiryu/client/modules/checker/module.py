@@ -16,6 +16,7 @@ from ....base.module import (
 )
 from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
+from ....base.utils.dagger.function import SourceType
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubWorkflowId,
@@ -115,6 +116,7 @@ class CheckerInitializer(SDKClientModuleInitializer):
         scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
+        source: SourceType,
     ) -> Directory:
         """Build the initialization directory.
 
@@ -125,6 +127,7 @@ class CheckerInitializer(SDKClientModuleInitializer):
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
+            source: The input project directory.
 
         Returns:
             The initialization directory.
@@ -136,6 +139,7 @@ class CheckerInitializer(SDKClientModuleInitializer):
             scm,
             platform,
             container_security_audit_file,
+            source,
         )
         # py.typed
         package_name_canonical = get_package_name_canonical(project_metadata.name)

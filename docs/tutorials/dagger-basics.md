@@ -310,7 +310,7 @@ AVAILABLE COMMANDS
   ...
 
 ARGUMENTS
-      --is-update             Whether to update project directory files or not
+      --override             Whether to override project directory files or not
       --platform Platform     Platform config OS and architecture in a
                               Container (default linux/amd64)
       --project-name string   Project name

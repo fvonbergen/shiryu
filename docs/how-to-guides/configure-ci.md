@@ -23,10 +23,10 @@ or external services differ.
 both, run:
 
 ```bash
-dagger api call shiryu python init --is-update --scm=GITHUB,GITLAB
+dagger api call shiryu python init --override --scm=GITHUB,GITLAB
 ```
 
-`--is-update` overwrites every file that Shiryu manages. Commit your work first and review the
+`--override` overwrites every file that Shiryu manages. Commit your work first and review the
 result with `git diff`. See [Update a project to a new Shiryu version](update-project.md).
 
 The files are:

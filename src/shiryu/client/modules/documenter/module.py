@@ -17,6 +17,7 @@ from ....base.module import (
 )
 from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
+from ....base.utils.dagger.function import SourceType
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubJobEnvironment,
@@ -231,6 +232,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
         scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
+        source: SourceType,
     ) -> Directory:
         """Build the initialization directory.
 
@@ -241,6 +243,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
+            source: The input project directory.
 
         Returns:
             The initialization directory.
@@ -252,6 +255,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
             scm,
             platform,
             container_security_audit_file,
+            source,
         )
         # <documentation>/**/index.md
         index_md_file_path = PurePosixPath("index.md")

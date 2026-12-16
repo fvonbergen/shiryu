@@ -70,7 +70,7 @@ async def test_builder_init(
 
     init_changeset = await (await Builder.create(ws=inputs.workspace))._init(
         project_name=inputs.project_name,
-        is_update=inputs.is_update,
+        override=inputs.override,
         scm=inputs.scm,
         platform=inputs.platform,
     )
@@ -93,13 +93,13 @@ async def test_builder_build(dagger_session: dagger.Session) -> None:
     """
     source = core().directory()
     project_name = PROJECT_NAME_DEFAULT
-    is_update = False
+    override = False
     scm = [SCM.GITHUB, SCM.GITLAB]
     package_name_canonical = get_package_name_canonical(project_name)
     platform = Platform("linux/amd64")
 
     init_changeset = await (await Builder.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+        project_name=project_name, override=override, scm=scm, platform=platform
     )
     init_source = source.with_changes(init_changeset)
     build_directory = await (await Builder.create(ws=init_source.as_workspace())).build(
@@ -131,12 +131,12 @@ async def test_builder_test(dagger_session: dagger.Session) -> None:
     """
     source = core().directory()
     project_name = PROJECT_NAME_DEFAULT
-    is_update = False
+    override = False
     scm = [SCM.GITHUB, SCM.GITLAB]
     platform = Platform("linux/amd64")
 
     init_changeset = await (await Builder.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+        project_name=project_name, override=override, scm=scm, platform=platform
     )
     init_source = source.with_changes(init_changeset)
     await (await Builder.create(ws=init_source.as_workspace())).test(platform=platform)
