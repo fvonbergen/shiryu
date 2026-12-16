@@ -55,11 +55,11 @@ PlatformDaggerType = Annotated[
     PlatformType, dagger.Doc("Platform config OS and architecture in a Container")
 ]
 PLATFORM_DAGGER_DEFAULT: Final = Platform("linux/amd64")
-IsUpdateType = bool
-IsUpdateDaggerType = Annotated[
-    IsUpdateType, dagger.Doc("Whether to update project directory files or not")
+OverrideType = bool
+OverrideDaggerType = Annotated[
+    OverrideType, dagger.Doc("Whether to override project directory files or not")
 ]
-IS_UPDATE_DAGGER_DEFAULT: Final = False
+OVERRIDE_DAGGER_DEFAULT: Final = False
 SCMType = list[SCM]
 SCMDaggerType = Annotated[
     SCMType,
@@ -318,6 +318,7 @@ class SDKModuleInitializer[
         scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
+        source: SourceType,  # noqa: ARG003
     ) -> Directory:
         """Build the initialization directory.
 
@@ -328,6 +329,7 @@ class SDKModuleInitializer[
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
+            source: The input project directory.
 
         Returns:
             The initialization directory.
@@ -381,6 +383,28 @@ class SDKModule[
             The initializer class.
         """
         ...
+
+    @classmethod
+    def _generated_files_merged_on_init(cls) -> frozenset[PurePosixPath]:
+        """Return generated files that should be merged even without update mode."""
+        return frozenset()
+
+    @classmethod
+    async def _merge_generated_files(
+        cls,
+        init_directory: Directory,
+        source: SourceType,  # noqa: ARG003
+    ) -> Directory:
+        """Return the generated directory after any module-specific file merges.
+
+        Args:
+            init_directory: Generated project directory.
+            source: Existing project directory.
+
+        Returns:
+            The generated directory.
+        """
+        return init_directory
 
     @classmethod
     async def _get_project_metadata(
@@ -489,8 +513,9 @@ class SDKModule[
 
     @final
     @classmethod
-    async def __build_init_directory(
+    async def __build_init_directory(  # noqa: PLR0913, PLR0917
         cls,
+        source: SourceType,
         sdk_dagger_module_metadata: DaggerModuleMetadata,
         project_metadata: ProjectMetadata,
         scm: SCMType,
@@ -500,6 +525,7 @@ class SDKModule[
         """Returns a SDK module initialized directory.
 
         Args:
+            source: Project source directory.
             sdk_dagger_module_metadata: SDK dagger module metadata.
             project_metadata: Project metadata.
             scm: Project Source Code Management (SCM) list to be targeted or configured.
@@ -524,6 +550,7 @@ class SDKModule[
             scm,
             platform,
             container_security_audit_file,
+            source,
         )
 
     @final
@@ -532,7 +559,7 @@ class SDKModule[
         cls,
         init_directory: Directory,
         source: SourceType,
-        is_update: IsUpdateType,
+        override: OverrideType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
     ) -> Changeset:
@@ -541,7 +568,7 @@ class SDKModule[
         Args:
             init_directory: SDK module initialization directory.
             source: Project source directory.
-            is_update: Whether to update project directory files or not.
+            override: Whether to override project directory files or not.
             platform: The container platform.
             container_security_audit_file: Container security audit file.
 
@@ -555,11 +582,19 @@ class SDKModule[
         # Merge directories.
         vcs_excludes = [".git/"] if is_vcs_init else []
         init_directory_filtered = init_directory.filter(exclude=vcs_excludes)
-        changeset = (
-            source.with_directory(".", init_directory_filtered)
-            if is_update
-            else init_directory_filtered.with_directory(".", source)
-        ).changes(source)
+        if override:
+            output_directory = source.with_directory(".", init_directory_filtered)
+        else:
+            output_directory = init_directory_filtered.with_directory(".", source)
+            for path in cls._generated_files_merged_on_init():
+                path_str = str(path)
+                if await source.exists(path_str) and await init_directory.exists(
+                    path_str
+                ):
+                    output_directory = output_directory.with_new_file(
+                        path_str, await init_directory.file(path_str).contents()
+                    )
+        changeset = output_directory.changes(source)
         return changeset
 
     @final
@@ -593,7 +628,7 @@ class SDKModule[
     async def _init(
         self,
         project_name: OptionalProjectNameType,
-        is_update: IsUpdateType,
+        override: OverrideType,
         scm: SCMType,
         platform: PlatformType,
     ) -> Changeset:
@@ -601,7 +636,7 @@ class SDKModule[
 
         Args:
             project_name: Project name.
-            is_update: Whether to update project directory files or not.
+            override: Whether to override project directory files or not.
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform.
 
@@ -609,25 +644,29 @@ class SDKModule[
             A changeset to initialize a project with the SDK module directory.
         """
         source = self.source
+        generation_source = core().directory() if override else source
         _project_name = self.project_name if project_name is None else project_name
         container_security_audit_file = await self._container_security_audit_file(
-            source
+            generation_source
         )
         # Gather metadata.
         sdk_dagger_module_metadata, project_metadata = await self._get_metadata(
-            source, _project_name, platform, container_security_audit_file
+            generation_source, _project_name, platform, container_security_audit_file
         )
         # Build an initialized directory.
         init_directory = await self.__build_init_directory(
+            generation_source,
             sdk_dagger_module_metadata,
             project_metadata,
             scm,
             platform,
             container_security_audit_file,
         )
+        if not override:
+            init_directory = await self._merge_generated_files(init_directory, source)
         # Merge the SDK module initialized directory with the project output directory.
         return await self.__build_output_directory(
-            init_directory, source, is_update, platform, container_security_audit_file
+            init_directory, source, override, platform, container_security_audit_file
         )
 
     @staticmethod

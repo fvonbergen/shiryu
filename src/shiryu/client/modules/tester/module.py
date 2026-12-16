@@ -17,6 +17,7 @@ from ....base.module import (
 )
 from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
+from ....base.utils.dagger.function import SourceType
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubWorkflowId,
@@ -159,6 +160,7 @@ class TesterInitializer(SDKClientModuleInitializer):
         scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
+        source: SourceType,
     ) -> Directory:
         """Build the initialization directory.
 
@@ -169,6 +171,7 @@ class TesterInitializer(SDKClientModuleInitializer):
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
+            source: The input project directory.
 
         Returns:
             The initialization directory.
@@ -180,6 +183,7 @@ class TesterInitializer(SDKClientModuleInitializer):
             scm,
             platform,
             container_security_audit_file,
+            source,
         )
         tests_unit_path_str = str(TESTS_UNIT_PATH)
         _coveragerc_template_file = TemplateFile(Path(".coveragerc"))

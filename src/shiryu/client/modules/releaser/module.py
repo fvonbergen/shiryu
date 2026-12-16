@@ -216,6 +216,7 @@ class ReleaserInitializer(SDKClientModuleInitializer):
         scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
+        source: SourceType,
     ) -> Directory:
         """Build the initialization directory.
 
@@ -226,6 +227,7 @@ class ReleaserInitializer(SDKClientModuleInitializer):
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
+            source: The input project directory.
 
         Returns:
             The initialization directory.
@@ -237,6 +239,7 @@ class ReleaserInitializer(SDKClientModuleInitializer):
             scm,
             platform,
             container_security_audit_file,
+            source,
         )
         # .cz.toml
         _cz_toml_template_mapping = {}

@@ -9,23 +9,8 @@ site_name = "shiryu"
 site_description = ""
 site_author = "von Bergen, Federico"
 site_dir = "site"
-# site_url = "https://fvonbergen.github.io/shiryu/"
-# repo_url = "https://github.com/fvonbergen/shiryu"
-# edit_uri = "edit/main/docs/"
+# site_url = "https://your-domain.com/" # Canonical URL for SEO and social preview cards
 docs_dir = "docs"
-nav = [
-  { "Home" = "index.md" },
-  { "Tutorials" = "tutorials/*.md" },
-  { "How-To Guides" = "how-to-guides/*.md" },
-  { "Reference" = [
-    "reference/*.md",
-    { "API Reference" = [
-      "reference/api-reference/*.md",
-      { "Modules" = "reference/api-reference/" },
-    ] },
-  ] },
-  { "Explanation" = "explanation/*.md" },
-]
 
 # ==============================================================================
 # Theme & Appearance (Material for MkDocs)
@@ -42,6 +27,7 @@ features = [
   "navigation.instant",          # Enable SPA-like fast page loads
   "navigation.instant.prefetch", # Prefetch pages on link hover for faster loads
   "navigation.path",             # Render breadcrumb navigation paths at top of page
+  "navigation.sections",         # Display top-level sections
   "navigation.tracking",         # Update browser URL active heading while scrolling
   "navigation.tabs",             # Display top-level sections as horizontal tabs
   # "navigation.tabs.sticky",      # Keep top navigation tabs fixed when scrolling down
@@ -81,7 +67,7 @@ scheme = "slate"
 # Automatically cross-links Markdown references, e.g. [MyClass][]
 autorefs = {}
 
-# Literate navigation plugin (expands the *.md wildcards in nav)
+# Literate navigation plugin (reads navigation structure from SUMMARY.md)
 [project.plugins.literate-nav]
 
 # ------------------------------------------------------------------------------
@@ -146,12 +132,6 @@ pygments_lang_class = true # Add CSS class for language name on code blocks
 
 # Enable advanced fenced code blocks (ASCII trees, diagrams, nested code)
 [project.markdown_extensions."pymdownx.superfences"]
-custom_fences = [
-  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
-]
-
-# Call-out blocks (`!!! warning`)
-[project.markdown_extensions.admonition]
 
 # Tabbed content blocks (`=== "Tab Title"`)
 [project.markdown_extensions."pymdownx.tabbed"]

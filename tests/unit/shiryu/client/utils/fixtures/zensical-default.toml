@@ -5,27 +5,12 @@
 # ==============================================================================
 
 [project]
-site_name = "{{ project_name }}"
+site_name = "project"
 site_description = ""
-site_author = "{{ project_authors_names }}"
-site_dir = "{{ project_site_path }}"
+site_author = "Author"
+site_dir = "site"
 # site_url = "https://your-domain.com/" # Canonical URL for SEO and social preview cards
-# repo_url = "https://github.com" # Repository URL for the header badge and source links
-# edit_uri = "{{ edit_uri }}" # Path to the docs directory on your default branch for "Edit this page" links
-docs_dir = "{{ project_docs_path }}"
-nav = [
-{% for node in nav recursive %}
-  {% set indent = "  " * loop.depth %}
-  {% if not node.children %}
-{{ indent }}{ "{{ node.title }}" = "{{ node.nav_target }}" },
-  {% else %}
-{{ indent }}{ "{{ node.title }}" = [
-{{ indent }}  "{{ node.nav_target }}",
-{{ loop(node.children).rstrip("\n") }}
-{{ indent }}] },
-  {% endif %}
-{% endfor %}
-]
+docs_dir = "docs"
 
 # ==============================================================================
 # Theme & Appearance (Material for MkDocs)
@@ -42,6 +27,7 @@ features = [
   "navigation.instant",          # Enable SPA-like fast page loads
   "navigation.instant.prefetch", # Prefetch pages on link hover for faster loads
   "navigation.path",             # Render breadcrumb navigation paths at top of page
+  "navigation.sections",         # Display top-level sections
   "navigation.tracking",         # Update browser URL active heading while scrolling
   "navigation.tabs",             # Display top-level sections as horizontal tabs
   # "navigation.tabs.sticky",      # Keep top navigation tabs fixed when scrolling down
@@ -81,7 +67,7 @@ scheme = "slate"
 # Automatically cross-links Markdown references, e.g. [MyClass][]
 autorefs = {}
 
-# Literate navigation plugin (expands the *.md wildcards in nav)
+# Literate navigation plugin (reads navigation structure from SUMMARY.md)
 [project.plugins.literate-nav]
 
 # ------------------------------------------------------------------------------
@@ -90,16 +76,14 @@ autorefs = {}
 
 [project.plugins.mkdocstrings.handlers.python]
 # Load inventory files to enable cross-linking to external documentation
-inventories = [
-  "https://docs.python.org/3/objects.inv",
-]
-paths = ["{{ project_src_path }}"] # Root directory containing Python source packages
+inventories = ["https://docs.python.org/3/objects.inv"]
+paths = ["src"]                                         # Root directory containing Python source packages
 
 # Global display preferences for extracted docstrings, code signatures, and type annotations
 [project.plugins.mkdocstrings.handlers.python.options]
 # Style and formatting
 docstring_style = "google"   # Parse Google-style docstrings (Args, Returns, etc.)
-line_length = {{ docstring_code_line_length }}             # Target line length for formatted signatures
+line_length = 88             # Target line length for formatted signatures
 members_order = "source"     # Order API members as they appear in source code
 merge_init_into_class = true # Combine __init__ docstrings with class-level docstrings
 # Display switches
@@ -120,11 +104,11 @@ unwrap_annotated = true           # Unwraps Annotated[T, ...] to link directly t
 
 [project.plugins.api-autonav]
 # List of source paths or Python packages to automatically scan and build navigation for
-modules = ["{{ project_src_module_path }}"]
+modules = ["src/project"]
 # Title of the navigation section generated in the sidebar
-nav_section_title = "{{ api_reference_title }}"
+nav_section_title = "API Reference"
 # Root URI path where the generated API documentation files will be placed
-api_root_uri = "{{ reference_api_reference_path }}"
+api_root_uri = "reference/api-reference"
 
 # Default configuration options applied to all matched modules using a regex selector
 [project.plugins.api-autonav.module_options.".*"]
@@ -144,12 +128,6 @@ pygments_lang_class = true # Add CSS class for language name on code blocks
 
 # Enable advanced fenced code blocks (ASCII trees, diagrams, nested code)
 [project.markdown_extensions."pymdownx.superfences"]
-custom_fences = [
-  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
-]
-
-# Call-out blocks (`!!! warning`)
-[project.markdown_extensions.admonition]
 
 # Tabbed content blocks (`=== "Tab Title"`)
 [project.markdown_extensions."pymdownx.tabbed"]
