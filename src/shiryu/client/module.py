@@ -1,8 +1,7 @@
 """module module."""
 
-import tomllib
 from enum import Enum, auto, unique
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import final
 
 from dagger_clients.core import Container, Directory
@@ -11,7 +10,6 @@ from packaging.version import Version
 from ..base.context import SDKModuleInitContextContainer
 from ..base.module import (
     PlatformType,
-    ProjectAuthor,
     ProjectMetadata,
     ProjectNameType,
     SCMType,
@@ -27,7 +25,10 @@ from .context import SDKClientModuleInitContextDirectory
 from .templates import PYTHON_JINJA_ENVIRONMENT
 from .utils.dagger.client import container_uv
 from .utils.path import SOURCE_CODE_FOLDER, SOURCE_CODE_PATH
-from .utils.python import get_package_name_canonical, python_supported_versions
+from .utils.python import get_package_name_canonical
+from .utils.toml.common import merge_toml
+from .utils.toml.pyproject import PyProjectToml
+from .utils.toml.uv import UvToml
 
 
 @unique
@@ -130,6 +131,7 @@ class SDKClientModuleInitializer(
         scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
+        source: SourceType,
     ) -> Directory:
         """Build the initialization directory.
 
@@ -140,6 +142,7 @@ class SDKClientModuleInitializer(
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
+            source: The input project directory.
 
         Returns:
             The initialization directory.
@@ -151,9 +154,9 @@ class SDKClientModuleInitializer(
             scm,
             platform,
             container_security_audit_file,
+            source,
         )
         project_name = project_metadata.name
-        project_authors = project_metadata.authors
         package_name_canonical = get_package_name_canonical(project_name)
         # A decision is made to not run uv init and let shiryu create the files.
         pyproject_toml_template_file = cls._pyproject_toml_template_file()
@@ -163,36 +166,38 @@ class SDKClientModuleInitializer(
             cls._uv_lower_bound_requires_python(),
             dependency_groups.lower_bound_requires_python,
         )
-        pyproject_toml_template_mapping = {
-            "project_name": project_name,
-            "project_authors": project_authors,
-            "project_version": project_metadata.version,
-            "readme_file_name": str(cls._readme_md_template_file().output_path),
-            "license": str(cls._license_template_file().file_path.name),
-            "license_file_name": str(cls._license_template_file().output_path),
-            "requires_python": lower_bound_requires_python,
-            "python_versions": python_supported_versions(lower_bound_requires_python),
-            "dependency_groups": dependency_groups.as_specifiers,
-        }
-        pyproject_toml_template = Template(
-            PYTHON_JINJA_ENVIRONMENT,
-            pyproject_toml_template_file,
-            pyproject_toml_template_mapping,
+        pyproject_toml_path = str(pyproject_toml_template_file.output_path)
+        pyproject_toml = PyProjectToml.build(
+            project_metadata,
+            cls._readme_md_template_file(),
+            cls._license_template_file(),
+            lower_bound_requires_python,
+            dependency_groups,
         )
-        init_directory = directory_with_new_file(
-            init_directory, pyproject_toml_template
+        if await source.exists(pyproject_toml_path):
+            existing_pyproject = PyProjectToml.from_string(
+                await source.file(pyproject_toml_path).contents()
+            )
+            existing_pyproject.merge(pyproject_toml)
+            pyproject_toml = existing_pyproject
+        init_directory = init_directory.with_new_file(
+            pyproject_toml_path,
+            pyproject_toml.to_string(),
         )
         source_code_package_name_canonical_path = (
             SOURCE_CODE_PATH / package_name_canonical
         )
         # uv.toml
-        uv_toml_template_mapping = {}
-        uv_toml_template = Template(
-            PYTHON_JINJA_ENVIRONMENT,
-            cls._uv_toml_template_file(),
-            uv_toml_template_mapping,
-        )
-        init_directory = directory_with_new_file(init_directory, uv_toml_template)
+        uv_toml_template_file = cls._uv_toml_template_file()
+        uv_toml_path = str(uv_toml_template_file.output_path)
+        uv_toml = UvToml.build()
+        if await source.exists(uv_toml_path):
+            existing_uv_toml = UvToml.from_string(
+                await source.file(uv_toml_path).contents()
+            )
+            existing_uv_toml.merge(uv_toml)
+            uv_toml = existing_uv_toml
+        init_directory = init_directory.with_new_file(uv_toml_path, uv_toml.to_string())
         # uv.lock
         # uv run needs the project to be a package and have files.
         # <source_code>/<package_name>/__init__.py
@@ -206,18 +211,22 @@ class SDKClientModuleInitializer(
             __init___py_template_mapping,
         )
         init_directory = directory_with_new_file(init_directory, __init___py_template)
-        return (
+        lock_directory = (
             (
                 await container_uv(
                     platform,
                     container_security_audit_file,
-                    TargetFile.from_template(uv_toml_template),
+                    TargetFile(
+                        file=init_directory.file(uv_toml_path),
+                        output_path=uv_toml_template_file.output_path,
+                    ),
                 )
             )
-            .with_directory(".", init_directory)
+            .with_directory(".", source.with_directory(".", init_directory))
             .with_exec([*cls._uv_cmd(), "lock"])
             .directory(".")
         )
+        return init_directory.with_file("uv.lock", lock_directory.file("uv.lock"))
 
 
 type SDKClientModuleInitializerType = type[SDKClientModuleInitializer]
@@ -236,6 +245,63 @@ class SDKClientModule(
             The initializer class.
         """
         return SDKClientModuleInitializer
+
+    @classmethod
+    def _generated_files_merged_on_init(cls) -> frozenset[PurePosixPath]:
+        """Return generated configuration and lock files retained during init."""
+        return frozenset(
+            {
+                PurePosixPath(path)
+                for path in (
+                    "pyproject.toml",
+                    "uv.toml",
+                    "uv.lock",
+                    "ruff.toml",
+                    "ty.toml",
+                    "cchk.toml",
+                    ".pymarkdown.toml",
+                    ".cz.toml",
+                    "zensical.toml",
+                )
+            }
+        )
+
+    @classmethod
+    async def _merge_generated_files(
+        cls, init_directory: Directory, source: SourceType
+    ) -> Directory:
+        """Merge existing TOML files after all module templates are generated.
+
+        Args:
+            init_directory: Generated project directory.
+            source: Existing project directory.
+
+        Returns:
+            Generated directory with existing TOML settings preserved.
+        """
+        already_merged = {
+            PurePosixPath("pyproject.toml"),
+            PurePosixPath("uv.toml"),
+            PurePosixPath("uv.lock"),
+            PurePosixPath("cchk.toml"),
+            PurePosixPath("ruff.toml"),
+            PurePosixPath(".pymarkdown.toml"),
+            PurePosixPath("zensical.toml"),
+        }
+        toml_files = cls._generated_files_merged_on_init() - already_merged
+        for path in sorted(toml_files):
+            path_str = str(path)
+            if await source.exists(path_str) and await init_directory.exists(path_str):
+                try:
+                    contents = merge_toml(
+                        await source.file(path_str).contents(),
+                        await init_directory.file(path_str).contents(),
+                    )
+                except ValueError as exc:
+                    msg = f"Cannot merge {path_str}: {exc}"
+                    raise ValueError(msg) from exc
+                init_directory = init_directory.with_new_file(path_str, contents)
+        return init_directory
 
     @final
     @classmethod
@@ -265,23 +331,10 @@ class SDKClientModule(
             initializer._pyproject_toml_template_file().output_path
         )
         if await source.exists(pyproject_toml_path_str):
-            pyproject_toml_file_contents = await source.file(
-                pyproject_toml_path_str
-            ).contents()
-            pyproject_toml = tomllib.loads(pyproject_toml_file_contents)
-            pyproject_toml_project = pyproject_toml["project"]
-            return ProjectMetadata(
-                pyproject_toml_project["name"],
-                pyproject_toml_project.get("version", project_metadata.version),
-                frozenset(
-                    {
-                        ProjectAuthor(
-                            name=project_author["name"], email=project_author["email"]
-                        )
-                        for project_author in pyproject_toml_project["authors"]
-                    }
-                ),
+            pyproject_toml = PyProjectToml.from_string(
+                await source.file(pyproject_toml_path_str).contents()
             )
+            return pyproject_toml.project_metadata(project_metadata)
         return project_metadata
 
     @final

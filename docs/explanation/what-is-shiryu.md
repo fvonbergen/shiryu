@@ -113,7 +113,7 @@ Shiryu makes a few assumptions about the projects it manages:
 That makes every Shiryu project look and behave the same, at the cost of flexibility: if your
 project needs a different test runner, Shiryu is not a good fit for that part.
 
-**Generated files are owned by Shiryu.** Running `init` with `--is-update` regenerates the files
+**Generated files are owned by Shiryu.** Running `init` with `--override` regenerates the files
 that Shiryu manages, so projects pick up new conventions automatically. Local edits to those
 files are overwritten, which is why Shiryu keeps its own configuration in clearly separated files
 (`ruff.toml`, `ty.toml`, `pytest.unit.ini`, `zensical.toml`, …).

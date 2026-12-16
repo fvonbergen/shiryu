@@ -114,7 +114,7 @@ async def test_python_releaser_init(
 
     init_changeset = await (await Releaser.create(ws=inputs.workspace))._init(
         project_name=inputs.project_name,
-        is_update=inputs.is_update,
+        override=inputs.override,
         scm=inputs.scm,
         platform=inputs.platform,
     )

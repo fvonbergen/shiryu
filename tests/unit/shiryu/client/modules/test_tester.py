@@ -66,7 +66,7 @@ async def test_tester_init(
 
     init_changeset = await (await _Tester.create(ws=inputs.workspace))._init(
         project_name=inputs.project_name,
-        is_update=inputs.is_update,
+        override=inputs.override,
         scm=inputs.scm,
         platform=inputs.platform,
     )
@@ -92,12 +92,12 @@ async def test_tester_unit_report_without_keyword(
     """
     source = core().directory()
     project_name = PROJECT_NAME_DEFAULT
-    is_update = False
+    override = False
     scm = [SCM.GITHUB, SCM.GITLAB]
     platform = Platform("linux/amd64")
 
     init_changeset = await (await _Tester.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+        project_name=project_name, override=override, scm=scm, platform=platform
     )
     init_source = source.with_changes(init_changeset)
     stdout = await (await _Tester.create(ws=init_source.as_workspace())).unit_report(
@@ -144,12 +144,12 @@ async def test_tester_unit_report_with_keyword(dagger_session: dagger.Session) -
     """
     source = core().directory()
     project_name = PROJECT_NAME_DEFAULT
-    is_update = False
+    override = False
     scm = [SCM.GITHUB, SCM.GITLAB]
     platform = Platform("linux/amd64")
 
     init_changeset = await (await _Tester.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+        project_name=project_name, override=override, scm=scm, platform=platform
     )
     init_source = source.with_changes(init_changeset)
     stdout = await (await _Tester.create(ws=init_source.as_workspace())).unit_report(
@@ -197,12 +197,12 @@ async def test_tester_unit_without_keyword(
     """
     source = core().directory()
     project_name = PROJECT_NAME_DEFAULT
-    is_update = False
+    override = False
     scm = [SCM.GITHUB, SCM.GITLAB]
     platform = Platform("linux/amd64")
 
     init_changeset = await (await _Tester.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+        project_name=project_name, override=override, scm=scm, platform=platform
     )
     init_source = source.with_changes(init_changeset)
     await (await _Tester.create(ws=init_source.as_workspace())).unit(platform=platform)
@@ -217,12 +217,12 @@ async def test_tester_unit_with_keyword(dagger_session: dagger.Session) -> None:
     """
     source = core().directory()
     project_name = PROJECT_NAME_DEFAULT
-    is_update = False
+    override = False
     scm = [SCM.GITHUB, SCM.GITLAB]
     platform = Platform("linux/amd64")
 
     init_changeset = await (await _Tester.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+        project_name=project_name, override=override, scm=scm, platform=platform
     )
     init_source = source.with_changes(init_changeset)
     await (await _Tester.create(ws=init_source.as_workspace())).unit(

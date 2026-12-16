@@ -34,8 +34,8 @@ dagger check "dag://?check=shiryu/python/init/stale"
 ```
 
 `init.stale` does **not** detect generated files that exist but are outdated or edited. To see
-those, preview the update as shown in step 2. To only add the missing files, without touching
-anything else, run `dagger generate`.
+those, preview the update as shown in step 2. Run `dagger generate` to add missing files and merge
+TOML configuration; it also regenerates `uv.lock`.
 
 ## Step 1: upgrade Shiryu
 
@@ -51,59 +51,43 @@ To switch to another branch or tag, change the `@...` part of `source` in `dagge
 
 ## Step 2: preview the update
 
-The update is the same `init` function that created the project, with `--is-update`. List the
+The update is the same `init` function that created the project, with `--override`. List the
 files it would change:
 
 ```bash
-dagger -s api call shiryu python init --is-update modified-paths
-dagger -s api call shiryu python init --is-update added-paths
+dagger -s api call shiryu python init --override modified-paths
+dagger -s api call shiryu python init --override added-paths
 ```
 
 Then read the full patch carefully:
 
 ```bash
-dagger -s api call shiryu python init --is-update as-patch contents
+dagger -s api call shiryu python init --override as-patch contents
 ```
 
 ## What the update overwrites
 
-Every file that Shiryu generates is **replaced** by a freshly generated version. That includes:
+During an update, every existing file that Shiryu generates is **replaced** by its freshly
+generated default. This includes `pyproject.toml`, `uv.toml`, `uv.lock`, tool configuration,
+documentation, CI files and generated source files. Files that Shiryu does not generate are
+left untouched.
 
-- `pyproject.toml`, `uv.toml`, `uv.lock`;
-- `ruff.toml`, `ty.toml`, `pytest.unit.ini`, `.coveragerc`, `cchk.toml`, `.cz.toml`,
-  `.pymarkdown.toml`, `zensical.toml`;
-- `.gitignore`, `README.md`, `LICENSE`, `CHANGELOG.md`;
-- `docs/index.md`, `docs/SUMMARY.md` and the `index.md` of each documentation section;
-- every file in `.github/` and `.gitlab/`, and `.gitlab-ci.yml`.
+The existing `pyproject.toml` is not read: its name, version, authors, dependencies and settings
+are replaced. The generated project name comes from `--project-name`, or from the workspace name
+when that option is omitted. The version and authors use Shiryu's defaults. `uv.lock` is
+generated from the new manifest and configuration, without using the previous lock file.
 
-Your own files (code in `src/`, tests, your documentation pages) are never touched.
+By contrast, normal `dagger generate` merges existing TOML configuration, preserving existing
+values and lists while adding missing generated settings and tool dependencies. Conflicting
+table types cause an error.
 
-Two consequences need special care:
-
-**Your dependencies are removed from `pyproject.toml`.** The regenerated file has an empty
-`dependencies = []`. For example, in a project that depends on `jinja2`, the patch contains:
-
-```diff
--dependencies = [
--    "jinja2>=3.1.6",
--]
-+dependencies = []
-```
-
-**Your settings are lost.** For example, if you changed `line-length` in `ruff.toml`:
-
-```diff
--line-length = 120
-+line-length = 100
-```
-
-The same happens to vulnerabilities ignored in `uv.toml`, entries added to `docs/SUMMARY.md`,
-and changes to the CI files.
+Review the patch carefully: custom settings in generated files can be lost, including entries
+in `docs/SUMMARY.md` and changes to CI files or generated source files.
 
 ## Step 3: apply the update
 
 ```bash
-dagger api call shiryu python init --is-update
+dagger api call shiryu python init --override
 ```
 
 Answer `y` to apply (or add `-y` after `api call`).
@@ -119,7 +103,7 @@ git diff
 For each change you want to undo, restore your version of those lines. To restore a whole file:
 
 ```bash
-git checkout -- ruff.toml
+git checkout -- docs/SUMMARY.md
 ```
 
 For `pyproject.toml`, restore your dependencies, keeping the rest of the update. Then
@@ -152,7 +136,7 @@ The `--scm` option chooses which CI files are generated. The default is GitLab o
 both GitHub Actions and GitLab CI:
 
 ```bash
-dagger api call shiryu python init --is-update --scm=GITHUB,GITLAB
+dagger api call shiryu python init --override --scm=GITHUB,GITLAB
 ```
 
 To generate only GitHub Actions, use `--scm=GITHUB`. The update does not delete the files of a

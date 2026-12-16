@@ -5,12 +5,12 @@
 # ==============================================================================
 
 [project]
-site_name = "{{ project_name }}"
+site_name = "project"
 site_description = ""
-site_author = "{{ project_authors_names }}"
-site_dir = "{{ project_site_path }}"
+site_author = "Author"
+site_dir = "site"
 # site_url = "https://your-domain.com/" # Canonical URL for SEO and social preview cards
-docs_dir = "{{ project_docs_path }}"
+docs_dir = "docs"
 
 # ==============================================================================
 # Theme & Appearance (Material for MkDocs)
@@ -70,7 +70,7 @@ autorefs = {}
 
 # Literate navigation plugin (reads navigation structure from SUMMARY.md)
 [project.plugins.literate-nav]
-nav_file = "{{ nav_file }}"
+nav_file = "SUMMARY.md"
 
 # ------------------------------------------------------------------------------
 # Python Documentation Generator (mkdocstrings)
@@ -81,13 +81,13 @@ nav_file = "{{ nav_file }}"
 inventories = [
   "https://docs.python.org/3/objects.inv",
 ]
-paths = ["{{ project_src_path }}"] # Root directory containing Python source packages
+paths = ["src"] # Root directory containing Python source packages
 
 # Global display preferences for extracted docstrings, code signatures, and type annotations
 [project.plugins.mkdocstrings.handlers.python.options]
 # Style and formatting
 docstring_style = "google"   # Parse Google-style docstrings (Args, Returns, etc.)
-line_length = {{ docstring_code_line_length }}             # Target line length for formatted signatures
+line_length = 88             # Target line length for formatted signatures
 members_order = "source"     # Order API members as they appear in source code
 merge_init_into_class = true # Combine __init__ docstrings with class-level docstrings
 # Display switches
@@ -108,11 +108,11 @@ unwrap_annotated = true           # Unwraps Annotated[T, ...] to link directly t
 
 [project.plugins.api-autonav]
 # List of source paths or Python packages to automatically scan and build navigation for
-modules = ["{{ project_src_module_path }}"]
+modules = ["src/project"]
 # Title of the navigation section generated in the sidebar
-nav_section_title = "{{ api_reference_title }}"
+nav_section_title = "API Reference"
 # Root URI path where the generated API documentation files will be placed
-api_root_uri = "{{ reference_api_reference_path }}"
+api_root_uri = "reference/api-reference"
 
 # Default configuration options applied to all matched modules using a regex selector
 [project.plugins.api-autonav.module_options.".*"]

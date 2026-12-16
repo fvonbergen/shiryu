@@ -24,8 +24,8 @@ from ....base.module import (
     ProjectMetadata,
     SCMType,
 )
-from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
+from ....base.utils.dagger.function import SourceType
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubWorkflowId,
@@ -40,13 +40,15 @@ from ....base.utils.scm.gitlab import (
     build_gitlab_job,
     build_gitlab_stage_job,
 )
-from ....base.utils.template import Template, TemplateFile
+from ....base.utils.template import TemplateFile
 from ....base.utils.vcs import VCS_PRIMARY_BRANCH, VCS_TARGET_REF
 from ...context import DistributionPackage, SDKClientModuleInitContextDirectory
 from ...module import ExecutionMode, SDKClientModule, SDKClientModuleInitializer
 from ...utils.path import DOCUMENTATION_FOLDER, TESTS_UNIT_PATH
+from ...utils.toml.cchk import CchkToml
+from ...utils.toml.pymarkdown import PyMarkdownToml
+from ...utils.toml.ruff import RuffToml
 from ..tester.module import TESTS_PYTHON_FILES
-from .templates import LINTER_JINJA_ENVIRONMENT
 
 SOURCE_CODE_LINE_LENGTH: Final = 88
 DOC_LINE_LENGTH: Final = 100
@@ -263,6 +265,7 @@ class LinterInitializer(SDKClientModuleInitializer):
         scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
+        source: SourceType,
     ) -> Directory:
         """Build the initialization directory.
 
@@ -273,6 +276,7 @@ class LinterInitializer(SDKClientModuleInitializer):
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
+            source: The input project directory.
 
         Returns:
             The initialization directory.
@@ -284,36 +288,59 @@ class LinterInitializer(SDKClientModuleInitializer):
             scm,
             platform,
             container_security_audit_file,
+            source,
         )
         # cchk.toml
-        cchk_toml_template_mapping = {}
-        cchk_toml_template = Template(
-            LINTER_JINJA_ENVIRONMENT,
-            cls._cchk_toml_template_file(),
-            cchk_toml_template_mapping,
+        cchk_toml_path = str(cls._cchk_toml_template_file().output_path)
+        cchk_toml = CchkToml.build()
+        if await source.exists(cchk_toml_path):
+            existing_cchk_toml = CchkToml.from_string(
+                await source.file(cchk_toml_path).contents()
+            )
+            try:
+                existing_cchk_toml.merge(cchk_toml)
+            except ValueError as exc:
+                msg = f"Cannot merge {cchk_toml_path}: {exc}"
+                raise ValueError(msg) from exc
+            cchk_toml = existing_cchk_toml
+        init_directory = init_directory.with_new_file(
+            cchk_toml_path, cchk_toml.to_string()
         )
-        init_directory = directory_with_new_file(init_directory, cchk_toml_template)
         # ruff.toml
-        ruff_toml_template_mapping = {
-            "cache_folder": cls._ruff_cache_folder(),
-            "line_length": SOURCE_CODE_LINE_LENGTH,
-            "tests_files_path": f"{TESTS_UNIT_PATH}/**/{TESTS_PYTHON_FILES}",
-        }
-        ruff_toml_template = Template(
-            LINTER_JINJA_ENVIRONMENT,
-            cls._ruff_toml_template_file(),
-            ruff_toml_template_mapping,
+        ruff_toml_path = str(cls._ruff_toml_template_file().output_path)
+        ruff_toml = RuffToml.build(
+            cls._ruff_cache_folder(),
+            SOURCE_CODE_LINE_LENGTH,
+            f"{TESTS_UNIT_PATH}/**/{TESTS_PYTHON_FILES}",
         )
-        init_directory = directory_with_new_file(init_directory, ruff_toml_template)
+        if await source.exists(ruff_toml_path):
+            existing_ruff_toml = RuffToml.from_string(
+                await source.file(ruff_toml_path).contents()
+            )
+            try:
+                existing_ruff_toml.merge(ruff_toml)
+            except ValueError as exc:
+                msg = f"Cannot merge {ruff_toml_path}: {exc}"
+                raise ValueError(msg) from exc
+            ruff_toml = existing_ruff_toml
+        init_directory = init_directory.with_new_file(
+            ruff_toml_path, ruff_toml.to_string()
+        )
         # .pymarkdown.toml
-        _pymarkdown_toml_template_mapping = {"line_length": DOC_LINE_LENGTH}
-        _pymarkdown_toml_template = Template(
-            LINTER_JINJA_ENVIRONMENT,
-            cls._pymarkdown_toml_template_file(),
-            _pymarkdown_toml_template_mapping,
-        )
-        init_directory = directory_with_new_file(
-            init_directory, _pymarkdown_toml_template
+        pymarkdown_toml_path = str(cls._pymarkdown_toml_template_file().output_path)
+        pymarkdown_toml = PyMarkdownToml.build(DOC_LINE_LENGTH)
+        if await source.exists(pymarkdown_toml_path):
+            existing_pymarkdown_toml = PyMarkdownToml.from_string(
+                await source.file(pymarkdown_toml_path).contents()
+            )
+            try:
+                existing_pymarkdown_toml.merge(pymarkdown_toml)
+            except ValueError as exc:
+                msg = f"Cannot merge {pymarkdown_toml_path}: {exc}"
+                raise ValueError(msg) from exc
+            pymarkdown_toml = existing_pymarkdown_toml
+        init_directory = init_directory.with_new_file(
+            pymarkdown_toml_path, pymarkdown_toml.to_string()
         )
         return init_directory
 

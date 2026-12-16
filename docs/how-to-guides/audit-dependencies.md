@@ -120,7 +120,7 @@ ignore = [
 Add the identifier to the list, with a comment that explains **why** it is safe to ignore and
 when to review it again.
 
-Be aware that Shiryu manages `uv.toml`: updating the project with `init --is-update` overwrites
+Be aware that Shiryu manages `uv.toml`: updating the project with `init --override` overwrites
 it and removes your entries. See [Update a project](update-project.md).
 
 ## Related

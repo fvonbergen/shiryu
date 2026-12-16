@@ -17,6 +17,7 @@ from ....base.module import (
 )
 from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
+from ....base.utils.dagger.function import SourceType
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubJobEnvironment,
@@ -46,6 +47,7 @@ from ...utils.path import (
     SOURCE_CODE_PATH,
 )
 from ...utils.python import get_package_name_canonical
+from ...utils.toml.zensical import ZensicalSettings, ZensicalToml
 from ..linter.module import SOURCE_CODE_LINE_LENGTH
 from .templates import DOCUMENTER_JINJA_ENVIRONMENT
 
@@ -231,6 +233,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
         scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
+        source: SourceType,
     ) -> Directory:
         """Build the initialization directory.
 
@@ -241,6 +244,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
+            source: The input project directory.
 
         Returns:
             The initialization directory.
@@ -252,6 +256,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
             scm,
             platform,
             container_security_audit_file,
+            source,
         )
         # <documentation>/**/index.md
         index_md_file_path = PurePosixPath("index.md")
@@ -384,26 +389,35 @@ class DocumenterInitializer(SDKClientModuleInitializer):
         project_authors_names = ", ".join(
             [author.name for author in project_metadata.authors]
         )
-        zensical_toml_template_mapping = {
-            "project_name": project_name,
-            "project_authors_names": project_authors_names,
-            "project_site_path": SITE_FOLDER,
-            "project_docs_path": DOCUMENTATION_FOLDER,
-            "project_src_path": SOURCE_CODE_FOLDER,
-            "nav_file": str(summary_md_path),
-            "docstring_code_line_length": DOCSTRING_CODE_LINE_LENGTH,
-            "project_src_module_path": str(
+        settings = ZensicalSettings(
+            project_name=project_name,
+            authors=project_authors_names,
+            site_path=SITE_FOLDER,
+            docs_path=DOCUMENTATION_FOLDER,
+            source_path=SOURCE_CODE_FOLDER,
+            nav_file=str(summary_md_path),
+            line_length=DOCSTRING_CODE_LINE_LENGTH,
+            source_module_path=str(
                 SOURCE_CODE_PATH / get_package_name_canonical(project_name)
             ),
-            "api_reference_title": api_reference_title,
-            "reference_api_reference_path": str(reference_api_reference_path),
-        }
-        zensical_toml_template = Template(
-            DOCUMENTER_JINJA_ENVIRONMENT,
-            cls._zensical_toml_template_file(),
-            zensical_toml_template_mapping,
+            api_title=api_reference_title,
+            api_path=str(reference_api_reference_path),
         )
-        init_directory = directory_with_new_file(init_directory, zensical_toml_template)
+        zensical_toml_path = str(cls._zensical_toml_template_file().output_path)
+        zensical_toml = ZensicalToml.build(settings)
+        if await source.exists(zensical_toml_path):
+            existing_zensical_toml = ZensicalToml.from_string(
+                await source.file(zensical_toml_path).contents()
+            )
+            try:
+                existing_zensical_toml.merge(zensical_toml)
+            except ValueError as exc:
+                msg = f"Cannot merge {zensical_toml_path}: {exc}"
+                raise ValueError(msg) from exc
+            zensical_toml = existing_zensical_toml
+        init_directory = init_directory.with_new_file(
+            zensical_toml_path, zensical_toml.to_string()
+        )
         return init_directory
 
 

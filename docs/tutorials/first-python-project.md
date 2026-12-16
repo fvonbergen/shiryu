@@ -588,16 +588,16 @@ called `DAGGER_CLOUD_TOKEN`; configuring it is covered in its own guide.
 ## Optional: add GitHub Actions
 
 By default Shiryu generates only the GitLab CI files. To also generate GitHub Actions, run `init`
-with `--scm`. The `--is-update` flag tells Shiryu to update the files of an existing project:
+with `--scm`. The `--override` flag tells Shiryu to update the files of an existing project:
 
 ```bash
-dagger api call shiryu python init --is-update --scm=GITHUB,GITLAB
+dagger api call shiryu python init --override --scm=GITHUB,GITLAB
 ```
 
 Answer `y` to apply. This adds `.github/workflows/` (the workflows) and `.github/actions/` (one
 action per Shiryu function), and keeps the GitLab files because `GITLAB` is also listed.
 
-Be careful: `--is-update` **overwrites** every file that Shiryu manages, such as `ruff.toml` or
+Be careful: `--override` **overwrites** every file that Shiryu manages, such as `ruff.toml` or
 `docs/index.md`. Commit your work before running it, and review the changes with `git diff`
 afterwards.
 
@@ -621,7 +621,7 @@ On GitHub, the workflows expect the Dagger Cloud token in a repository secret ca
 **`pyproject.toml` says `no-user-name`.** You generated the project before step 2. Set
 `user.name` and `user.email` in the repository (step 2), then edit the `authors` and
 `maintainers` fields of `pyproject.toml` by hand. Running `dagger generate` again does not fix
-it, because Shiryu never overwrites an existing file unless you pass `--is-update`.
+it, because Shiryu never overwrites an existing file unless you pass `--override`.
 
 **`unknown command "python" for "dagger api call"`.** Shiryu is not installed in this folder. Run
 the commands from the project folder (`cd ~/projects/hello-shiryu`), check that `dagger.toml`

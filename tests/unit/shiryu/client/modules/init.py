@@ -13,7 +13,7 @@ from unit.shiryu.client.modules.common import (
     ignore_pytest,
 )
 
-from shiryu.base.module import IsUpdateType, PlatformType, SCMType
+from shiryu.base.module import OverrideType, PlatformType, SCMType
 from shiryu.base.utils.dagger.function import ProjectNameType
 from shiryu.base.utils.scm.common import SCM
 from shiryu.client.utils.python import get_package_name_canonical
@@ -25,7 +25,7 @@ class TestCaseInitInputs(NamedTuple):
 
     workspace: Workspace
     project_name: ProjectNameType
-    is_update: IsUpdateType
+    override: OverrideType
     scm: SCMType
     platform: PlatformType
 
@@ -178,21 +178,21 @@ def build_test_cases_init(
     # TODO: tests against more project names (e.g. test, test-test, etc.)
     project_name = PROJECT_NAME_DEFAULT
     platform = Platform("linux/amd64")
-    is_update_options = (False, True)
+    override_options = (False, True)
     scm_options = (SCM.GITHUB, SCM.GITLAB)
     test_cases_inputs = tuple(
         TestCaseInitInputs(
             workspace=workspace,
             project_name=project_name,
-            is_update=is_update,
+            override=override,
             scm=[scm],
             platform=platform,
         )
-        for is_update, scm in product(is_update_options, scm_options)
+        for override, scm in product(override_options, scm_options)
     )
     return tuple(
         TestCaseInit(
-            name=f"is_update={test_case_init_inputs.is_update},scm={list(test_case_init_inputs.scm)}",
+            name=f"override={test_case_init_inputs.override},scm={list(test_case_init_inputs.scm)}",
             inputs=test_case_init_inputs,
             output=DirectoryOutput(
                 paths=__expected_paths(
