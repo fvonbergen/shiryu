@@ -160,6 +160,7 @@ type ModuleTypes {
         .withFunction(
           function("list_changed_files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
             .withDescription("List the Python source files changed since a Git ref.")
+            .withArg("ws", typeDef.withObject("Workspace"), description: "A Dagger workspace detected from the current working directory or\nconstructed from a Directory.")
             .withArg("target_branch", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Git ref to compare against (e.g. origin/main); only the Python files changed since then are audited. Empty, audits every Python file", defaultValue: ("\"feat/more-features\"" :: Dagger.JSON!))
         )
         .withFunction(

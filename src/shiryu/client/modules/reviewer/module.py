@@ -157,6 +157,7 @@ class Reviewer(SDKClientModule):
     @dagger.function(doc="List the Python source files changed since a Git ref.")
     async def list_changed_files(
         self,
+        ws: Workspace,
         *,
         target_branch: TargetBranchDaggerType = TARGET_BRANCH_DAGGER_DEFAULT,
     ) -> list[str]:
@@ -166,6 +167,7 @@ class Reviewer(SDKClientModule):
         untracked files in the source code folder.
 
         Args:
+            ws: Workspace object representing the current workspace.
             target_branch: Git ref to compare against (e.g. main). Empty, returns the
               whole source code folder.
 
@@ -174,26 +176,22 @@ class Reviewer(SDKClientModule):
         """
         files = [f"{SOURCE_CODE_FOLDER}/"]
         if target_branch:
-            workspace = await self._exec_container(
-                self.source, [], PLATFORM_DAGGER_DEFAULT
+            head = ws.git().head()
+            repository = head.as_repository()
+            target = repository.ref(target_branch)
+            base = head.common_ancestor(target)
+
+            changes = (
+                ws.directory("/")
+                .changes(base.tree())
+                .filter(include=[f"{SOURCE_CODE_FOLDER}/**/*.py"])
             )
-            # TODO: we can get only those methods that have changed instead of the whole
-            # file to save LLM tokens.
-            changed = await workspace.with_exec(
-                [  # Get only the Python files changed since `target_branch`
-                    "sh",
-                    "-c",
-                    (
-                        'base=$(git merge-base "$1" HEAD) && '
-                        'git diff --name-only --diff-filter=d "$base" -- "$2" && '
-                        'git ls-files --others --exclude-standard -- "$2"'
-                    ),
-                    "sh",
-                    target_branch,
-                    f"{SOURCE_CODE_FOLDER}/*.py",  # src/*.py
-                ]
-            ).stdout()
-            files = sorted(set(changed.splitlines()))
+
+            paths = await changes.added_paths()
+            paths.extend(await changes.modified_paths())
+
+            return sorted({path for path in paths if path.endswith(".py")})
+
         return files
 
     @final
@@ -323,7 +321,9 @@ class Reviewer(SDKClientModule):
         Returns:
             JSON audit report.
         """
-        if not (files := await self.list_changed_files(target_branch=target_branch)):
+        if not (
+            files := await self.list_changed_files(ws, target_branch=target_branch)
+        ):
             return json.dumps(
                 {
                     "summary": {
@@ -365,11 +365,12 @@ class Reviewer(SDKClientModule):
         """Docstring audit agent.
 
         Args:
-            base: The conversation to extend.
+            base: The LLM conversation to extend with reviewer tools.
             ws: Workspace, auto-populated by Dagger.
 
         Returns:
-            The conversation with the reviewer tools and the audit instructions.
+            An LLM object with reviewer tools and docstring audit instructions
+            added via system prompt.
         """
         return base.with_tools(
             self._reviewer_node(ws), except_=["documentAudit", "commitAudit"]
@@ -430,11 +431,12 @@ class Reviewer(SDKClientModule):
         """Commit audit agent.
 
         Args:
-            base: The conversation to extend.
+            base: The LLM conversation to extend with reviewer tools.
             ws: Workspace, auto-populated by Dagger.
 
         Returns:
-            The conversation with the reviewer tools and the audit instructions.
+            An LLM object with reviewer tools and commit audit instructions
+            added via system prompt.
         """
         return base.with_tools(
             self._reviewer_node(ws), except_=["documentAudit", "commitAudit"]

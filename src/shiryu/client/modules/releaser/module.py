@@ -17,7 +17,7 @@ from ....base.module import (
     ProjectMetadata,
     SCMType,
 )
-from ....base.utils.dagger.client import container_debian, container_git
+from ....base.utils.dagger.client import WORKDIR_PATH, container_debian, container_git
 from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
 from ....base.utils.dagger.function import SourceType
@@ -354,13 +354,13 @@ class Releaser(SDKClientModule):
             RuntimeError: If HEAD is not the tip of the remote release branch.
         """
         remote_ref = f"refs/remotes/origin/{branch}"
-        executed_container = container.with_exec(
-            ["git", "rev-parse", "HEAD", remote_ref], expect=ReturnType.ANY
-        )
-        head_sha, _, remote_sha = (
-            (await executed_container.stdout()).strip().partition("\n")
-        )
-        if await executed_container.exit_code() != 0 or head_sha != remote_sha:
+
+        git_repo = container.rootfs().directory(str(WORKDIR_PATH)).as_git()
+
+        head_sha = await git_repo.head().commit_sha()
+        remote_sha = await git_repo.ref(remote_ref).commit_sha()
+
+        if head_sha != remote_sha:
             msg = (
                 f"Releases can only be made from the top of {branch} "
                 f"(HEAD={head_sha or 'unknown'}, "
