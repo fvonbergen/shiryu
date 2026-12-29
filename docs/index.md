@@ -2,57 +2,39 @@
 title: Home
 ---
 
-This repository uses the [Diátaxis](https://diataxis.fr/) documentation framework to organize
-technical content into four distinct categories based on reader intent.
+Shiryu is a [Dagger](https://dagger.io/) module that standardizes Python project setup and software
+development life cycle (SDLC) workflows. It generates project files and provides containerized
+commands that run identically locally and in GitHub Actions or GitLab CI.
 
-## Framework Structure
+## Development life cycle
 
-> "The core idea of Diátaxis is that there are fundamentally four identifiable kinds of
-documentation, that respond to four different needs. The four kinds are: tutorials, how-to guides,
-reference and explanation. Each has a different purpose, and needs to be written in a different
-way."
->
-> — Source: [Diátaxis: The four kinds of Documentation](https://diataxis.fr/start-here/#the-four-kinds-of-documentation)
->
-> "The four kinds of documentation and the relationships between them can be summarised in the
-Diátaxis map.
->
-> Diátaxis is not just a list of four different things, but a conceptual arrangement of them. It
-shows how the four kinds of documentation are related to each other, and distinct from each other.
->
-> Crossing or blurring the boundaries described in the map is at the heart of a vast number of
-problems in documentation."
->
-> — Source: [Diátaxis: The Diátaxis map](https://diataxis.fr/start-here/#the-diataxis-map)
+Shiryu is organized around a common six-phase SDLC model: requirements, design, implementation,
+testing, deployment and operations. It automates some phases and leaves others to the team.
 
-```plaintext
-                      PRACTICAL STEPS
-                            │
-         Tutorials          │         How-To Guides
-    (Learning-oriented)     │        (Goal-oriented)
-                            │
-LEARNING ───────────────────┼─────────────── WORK
-(Study)                     │               (Task)
-                            │
-       Explanation          │          Reference
-  (Understanding-oriented)  │    (Information-oriented)
-                            │
-                    THEORETICAL KNOWLEDGE
-```
+The automated part runs as four stages:
 
-## Directory Structure & Guidelines
+| Stage   | What happens                                                   | When it runs    |
+|---------|----------------------------------------------------------------|-----------------|
+| Quality | Checks the code, documentation, commits, dependencies, package | Every push      |
+| Release | Sets the version, updates the changelog and creates the tag    | Manually        |
+| Publish | Publishes the package                                          | Version tag     |
+| Deploy  | Deploys the documentation site                                 | `main` or a tag |
 
-At the core of [Diátaxis](https://diataxis.fr/) are the four different kinds of documentation it
-identifies.
+- [The SDLC behind Shiryu](explanation/sdlc.md): the phases and the problems they address.
+- [SDLC policies](reference/sdlc-policies.md): the rules and what Shiryu covers.
 
-- [**Tutorials**](./tutorials/index.md): Learning-oriented experiences. Examples: guided, hands-on
-lessons for complete beginners.
-- [**How-To Guides**](./how-to-guides/index.md): Goal-oriented directions. Examples: step-by-step
-recipes to solve specific real-world problems.
-- [**Reference**](./reference/index.md): Information-oriented technical description. Examples:
-factual specifications, API schemas, and technical descriptions for lookup.
-- [**Explanation**](./explanation/index.md): Understanding-oriented discussion. Examples: high-level
-architecture, background context, and design trade-offs.
+## Project standards
 
-Before adding new documentation, consult the template file in the target directory for writing rules
-and structural conventions.
+Every Shiryu project follows these standards:
+
+- [uv](explanation/uv.md): for package management.
+- [Conventional Commits](explanation/conventional-commits.md): for commit messages.
+- [Semantic Versioning](explanation/semantic-versioning.md): for version numbers.
+- [Diátaxis](explanation/diataxis.md): for documentation.
+
+## Get started
+
+- [Tutorials](tutorials/index.md): create your first Shiryu project.
+- [How-to guides](how-to-guides/index.md): complete a specific task.
+- [Reference](reference/index.md): look up a command or a rule.
+- [Explanation](explanation/index.md): understand why Shiryu works this way.
