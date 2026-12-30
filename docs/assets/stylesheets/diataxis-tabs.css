@@ -1,0 +1,11 @@
+/* Material flattens the navigation into tabs; keep only the four Diataxis sections. */
+.md-tabs__item {
+  display: none;
+}
+
+.md-tabs__item:nth-child(1),
+.md-tabs__item:nth-child(4),
+.md-tabs__item:nth-child(11),
+.md-tabs__item:nth-child(13) {
+  display: list-item;
+}
