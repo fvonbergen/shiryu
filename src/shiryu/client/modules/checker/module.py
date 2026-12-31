@@ -4,17 +4,10 @@ from pathlib import Path
 from typing import Final, final
 
 import dagger
-from dagger_clients.core import Container, Directory
+from dagger_clients.core import Container
 from packaging.version import Version
 
-from ....base.module import (
-    PLATFORM_DAGGER_DEFAULT,
-    PlatformDaggerType,
-    PlatformType,
-    ProjectMetadata,
-    SCMType,
-)
-from ....base.utils.dagger.file import TargetFile
+from ....base.module import PLATFORM_DAGGER_DEFAULT, PlatformDaggerType, ProjectMetadata
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubWorkflowId,
@@ -106,36 +99,21 @@ class CheckerInitializer(SDKClientModuleInitializer):
         return init_context_directory
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
         cls,
-        init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
-        platform: PlatformType,
-        container_security_audit_file: TargetFile,
-    ) -> Directory:
-        """Build the initialization directory.
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
 
         Args:
-            init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-            platform: The container platform used for initialization.
-            container_security_audit_file: Container security audit file.
-
-        Returns:
-            The initialization directory.
         """
-        init_directory = await super()._init_directory(
-            init_directory,
-            init_context_directory,
-            project_metadata,
-            scm,
-            platform,
-            container_security_audit_file,
-        )
+        super()._add_templates(init_context_directory, project_metadata)
         # py.typed
         package_name_canonical = get_package_name_canonical(project_metadata.name)
         source_code_package_name_canonical_path = (
@@ -150,7 +128,7 @@ class CheckerInitializer(SDKClientModuleInitializer):
             ),
             py_typed_template_mapping,
         )
-        init_directory = init_directory.with_new_file(*py_typed_template.render())
+        init_context_directory.templates.add(py_typed_template)
         # ty.toml
         ty_toml_template_mapping = {
             "project_source_path": SOURCE_CODE_FOLDER,
@@ -163,8 +141,7 @@ class CheckerInitializer(SDKClientModuleInitializer):
             cls._ty_toml_template_file(),
             ty_toml_template_mapping,
         )
-        init_directory = init_directory.with_new_file(*ty_toml_template.render())
-        return init_directory
+        init_context_directory.templates.add(ty_toml_template)
 
 
 @dagger.object_type

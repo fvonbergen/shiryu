@@ -6,8 +6,6 @@ from pathlib import Path, PurePosixPath
 from types import FunctionType
 from typing import Final, final
 
-from dagger_clients.core import Directory
-
 from ...._package import SDK_PACKAGE_NAME
 from ..case import to_kebab_case, to_snake_case
 from ..template.renderer import Template, TemplateFile
@@ -190,23 +188,16 @@ class GitLabJobsStages:
     )
 
 
-def gitlab_init(
-    directory: Directory, gitlab_jobs_stages: GitLabJobsStages
-) -> Directory:
-    """Initialize the directory with GitLab files and folders.
+def gitlab_templates(gitlab_jobs_stages: GitLabJobsStages) -> list[Template]:
+    """Templates of the GitLab files.
 
     Args:
-        directory: Target directory to populate with generated GitLab files.
         gitlab_jobs_stages: Jobs and stage mappings used to render templates.
 
     Returns:
-        Updated directory containing the generated GitLab files.
-
-    Raises:
-        TemplateError: If rendering a GitLab template or writing a file fails.
+        The templates of the GitLab files.
     """
-    for gitlab_job in gitlab_jobs_stages.jobs:
-        directory = directory.with_new_file(*gitlab_job.template.render())
+    templates = [job.template for job in gitlab_jobs_stages.jobs]
 
     gitlab_ci_stages: dict[str, str] = {}
     gitlab_stage_jobs_by_id = dict(gitlab_jobs_stages.stages.items())
@@ -229,7 +220,7 @@ def gitlab_init(
         gitlab_ci_stages[gitlab_stage_name] = str(
             gitlab_stage_yml_template.template_file.output_path
         )
-        directory = directory.with_new_file(*gitlab_stage_yml_template.render())
+        templates.append(gitlab_stage_yml_template)
 
     gitlab_ci_yml_template_mapping = {
         "stages": [stage_name.lower() for stage_name in gitlab_ci_stages],
@@ -240,8 +231,8 @@ def gitlab_init(
         TemplateFile(Path("gitlab/.gitlab-ci.yml")),
         gitlab_ci_yml_template_mapping,
     )
-    directory = directory.with_new_file(*gitlab_ci_yml_template.render())
-    return directory
+    templates.append(gitlab_ci_yml_template)
+    return templates
 
 
 def _gitlab_param_manage(

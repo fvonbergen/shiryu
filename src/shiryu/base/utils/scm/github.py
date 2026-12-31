@@ -6,8 +6,6 @@ from pathlib import Path, PurePosixPath
 from types import FunctionType
 from typing import Any, Final, final
 
-from dagger_clients.core import Directory
-
 from ...._package import SDK_PACKAGE_NAME
 from ..case import to_kebab_case, to_snake_case
 from ..dagger.metadata import DaggerTargetVersion
@@ -237,23 +235,18 @@ class GitHubActionsWorkflows:
     )
 
 
-def github_init(
-    directory: Directory, github_actions_workflows: GitHubActionsWorkflows
-) -> Directory:
-    """Initialize the directory with GitHub files and folders.
+def github_templates(
+    github_actions_workflows: GitHubActionsWorkflows,
+) -> list[Template]:
+    """Templates of the GitHub files.
 
     Args:
-        directory: Target directory to populate with generated GitHub files.
         github_actions_workflows: Actions and workflows mapping for rendering templates.
 
     Returns:
-        Updated directory containing the generated GitHub files.
-
-    Raises:
-        TemplateError: If rendering a GitHub template or writing a file fails.
+        The templates of the GitHub files.
     """
-    for github_action in github_actions_workflows.actions:
-        directory = directory.with_new_file(*github_action.template.render())
+    templates = [action.template for action in github_actions_workflows.actions]
 
     for (
         github_workflow,
@@ -277,8 +270,8 @@ def github_init(
             ),
             github_workflow_yml_template_mapping,
         )
-        directory = directory.with_new_file(*github_workflow_yml_template.render())
-    return directory
+        templates.append(github_workflow_yml_template)
+    return templates
 
 
 def build_github_action(

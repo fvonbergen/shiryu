@@ -7,7 +7,7 @@ from typing import Annotated, Final, final
 from urllib.parse import quote, urlsplit, urlunsplit
 
 import dagger
-from dagger_clients.core import Container, Directory, ReturnType, Secret
+from dagger_clients.core import Container, ReturnType, Secret
 from packaging.version import Version
 
 from ....base.module import (
@@ -15,7 +15,6 @@ from ....base.module import (
     PlatformDaggerType,
     PlatformType,
     ProjectMetadata,
-    SCMType,
 )
 from ....base.utils.dagger.client import container_debian, container_git
 from ....base.utils.dagger.file import TargetFile
@@ -207,36 +206,21 @@ class ReleaserInitializer(SDKClientModuleInitializer):
         return TemplateFile(Path(".cz.toml"))
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
         cls,
-        init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
-        platform: PlatformType,
-        container_security_audit_file: TargetFile,
-    ) -> Directory:
-        """Build the initialization directory.
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
 
         Args:
-            init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-            platform: The container platform used for initialization.
-            container_security_audit_file: Container security audit file.
-
-        Returns:
-            The initialization directory.
         """
-        init_directory = await super()._init_directory(
-            init_directory,
-            init_context_directory,
-            project_metadata,
-            scm,
-            platform,
-            container_security_audit_file,
-        )
+        super()._add_templates(init_context_directory, project_metadata)
         # .cz.toml
         _cz_toml_template_mapping = {}
         _cz_toml_template = Template(
@@ -244,8 +228,7 @@ class ReleaserInitializer(SDKClientModuleInitializer):
             cls._cz_toml_template_file(),
             _cz_toml_template_mapping,
         )
-        init_directory = init_directory.with_new_file(*_cz_toml_template.render())
-        return init_directory
+        init_context_directory.templates.add(_cz_toml_template)
 
 
 @dagger.object_type

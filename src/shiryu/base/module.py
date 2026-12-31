@@ -18,12 +18,7 @@ from dagger_clients.core import (
 from packaging.version import Version
 
 from .._package import SDK_PACKAGE_NAME
-from .context import (
-    SDKModuleInitContextContainer,
-    SDKModuleInitContextDirectory,
-    SDKModuleInitContextDirectoryScm,
-    SDKModuleInitContextDirectoryVcs,
-)
+from .context import SDKModuleInitContextContainer, SDKModuleInitContextDirectory
 from .templates import COMMON_TEMPLATES_PATH
 from .utils.class_name import ClassName
 from .utils.dagger.client import container_debian, container_git
@@ -31,8 +26,13 @@ from .utils.dagger.file import TargetFile
 from .utils.dagger.function import DaggerBase, ProjectNameType, SourceType
 from .utils.dagger.metadata import DaggerModuleMetadata, get_dagger_module_metadata
 from .utils.scm.common import SCM
-from .utils.scm.github import github_init
-from .utils.scm.gitlab import GITLAB_FOLDER, GITLAB_JOBS_FOLDER, GitLabJob, gitlab_init
+from .utils.scm.github import github_templates
+from .utils.scm.gitlab import (
+    GITLAB_FOLDER,
+    GITLAB_JOBS_FOLDER,
+    GitLabJob,
+    gitlab_templates,
+)
 from .utils.scm.templates import SCM_TEMPLATES_PATH
 from .utils.template.renderer import Template, TemplateFile
 from .utils.vcs import VCS_PRIMARY_BRANCH, VCS_USER_EMAIL_DEFAULT, VCS_USER_NAME_DEFAULT
@@ -146,7 +146,6 @@ class SDKModuleInitializer[
     @staticmethod
     async def __vcs_init(
         project_authors: ProjectAuthors,
-        init_context_vcs: SDKModuleInitContextDirectoryVcs,
         directory: Directory,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
@@ -155,7 +154,6 @@ class SDKModuleInitializer[
 
         Args:
             project_authors: Project authors.
-            init_context_vcs: SDK module initialization directory VCS context.
             directory: A directory to VCS initialize.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
@@ -197,45 +195,7 @@ class SDKModuleInitializer[
                     empty_root_body,
                 ]
             )
-
-        # .gitignore
-        _gitignore_template_mapping = {
-            "exclude": sorted(init_context_vcs.exclude_files_folders)
-        }
-        _gitignore_template = Template(
-            COMMON_TEMPLATES_PATH,
-            TemplateFile(Path(".gitignore")),
-            _gitignore_template_mapping,
-        )
-        return container.directory(".").with_new_file(*_gitignore_template.render())
-
-    @final
-    @staticmethod
-    def __scm_init(
-        directory: Directory,
-        init_context_directory_scm: SDKModuleInitContextDirectoryScm,
-        scm: SCMType,
-    ) -> Directory:
-        """Initialize the directory with the SCM's files and folders.
-
-        Args:
-            directory: A directory to SCM initialize.
-            init_context_directory_scm: SDK module initialization SCM directory context.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-
-        Returns:
-            Returns a directory with the SCM's initialized.
-        """
-        if len(scm):
-            if SCM.GITHUB in scm:
-                directory = github_init(
-                    directory, init_context_directory_scm.github_actions_workflows
-                )
-            if SCM.GITLAB in scm:
-                directory = gitlab_init(
-                    directory, init_context_directory_scm.gitlab_jobs_stages
-                )
-        return directory
+        return container.directory(".")
 
     @final
     @staticmethod
@@ -308,12 +268,77 @@ class SDKModuleInitializer[
         )
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
+        cls,
+        init_context_directory: SDKModuleInitContextDirectoryT,
+        project_metadata: ProjectMetadata,
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
+
+        Args:
+            init_context_directory: SDK module initialization directory context.
+            project_metadata: Project metadata.
+        """
+        # README.md
+        init_context_directory.templates.add(
+            cls._readme_md_template(project_metadata.name)
+        )
+        # LICENSE
+        license_template_mapping = {}
+        license_template = Template(
+            COMMON_TEMPLATES_PATH,
+            cls._license_template_file(),
+            license_template_mapping,
+        )
+        init_context_directory.templates.add(license_template)
+        # CHANGELOG.md
+        changelog_md_template_mapping = {}
+        changelog_md_template = Template(
+            COMMON_TEMPLATES_PATH,
+            TemplateFile(Path("CHANGELOG.md")),
+            changelog_md_template_mapping,
+        )
+        init_context_directory.templates.add(changelog_md_template)
+        # .gitignore
+        _gitignore_template_mapping = {
+            "exclude": sorted(init_context_directory.vcs.exclude_files_folders)
+        }
+        _gitignore_template = Template(
+            COMMON_TEMPLATES_PATH,
+            TemplateFile(Path(".gitignore")),
+            _gitignore_template_mapping,
+        )
+        init_context_directory.templates.add(_gitignore_template)
+
+    @final
+    @staticmethod
+    def _add_scm_templates(
+        init_context_directory: SDKModuleInitContextDirectoryT, scm: SCMType
+    ) -> None:
+        """Add the SCM's files to the initialization directory context.
+
+        Args:
+            init_context_directory: SDK module initialization directory context.
+            scm: Project Source Code Management (SCM) list to be targeted or configured.
+        """
+        scm_context = init_context_directory.scm
+        templates: list[Template] = []
+        if SCM.GITHUB in scm:
+            templates += github_templates(scm_context.github_actions_workflows)
+        if SCM.GITLAB in scm:
+            templates += gitlab_templates(scm_context.gitlab_jobs_stages)
+        for template in templates:
+            init_context_directory.templates.add(template)
+
+    @classmethod
+    async def _init_directory(
         cls,
         init_directory: Directory,
         init_context_directory: SDKModuleInitContextDirectoryT,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
     ) -> Directory:
@@ -323,41 +348,22 @@ class SDKModuleInitializer[
             init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform used for initialization.
             container_security_audit_file: Container security audit file.
 
         Returns:
             The initialization directory.
         """
-        directory = init_directory
         directory = await cls.__vcs_init(
             project_metadata.authors,
-            init_context_directory.vcs,
-            directory,
+            init_directory,
             platform,
             container_security_audit_file,
         )
-        # README.md
-        readme_md_template = cls._readme_md_template(project_metadata.name)
-        directory = directory.with_new_file(*readme_md_template.render())
-        # LICENSE
-        license_template_mapping = {}
-        license_template = Template(
-            COMMON_TEMPLATES_PATH,
-            cls._license_template_file(),
-            license_template_mapping,
-        )
-        directory = directory.with_new_file(*license_template.render())
-        # CHANGELOG.md
-        changelog_md_template_mapping = {}
-        changelog_md_template = Template(
-            COMMON_TEMPLATES_PATH,
-            TemplateFile(Path("CHANGELOG.md")),
-            changelog_md_template_mapping,
-        )
-        directory = directory.with_new_file(*changelog_md_template.render())
-        directory = cls.__scm_init(directory, init_context_directory.scm, scm)
+        for template in init_context_directory.templates.values():
+            directory = directory.with_new_file(*template.render())
+        for folder in init_context_directory.folders:
+            directory = directory.with_directory(folder, core().directory())
         return directory
 
 
@@ -513,13 +519,15 @@ class SDKModule[
         init_context_directory = initializer_cls._init_context_directory(
             init_context_directory, sdk_dagger_module_metadata, project_metadata
         )
+        # Add the files once the context is complete.
+        initializer_cls._add_templates(init_context_directory, project_metadata)
+        initializer_cls._add_scm_templates(init_context_directory, scm)
         # Build initialized directory.
         init_directory = core().directory()
         return await initializer_cls._init_directory(
             init_directory,
             init_context_directory,
             project_metadata,
-            scm,
             platform,
             container_security_audit_file,
         )

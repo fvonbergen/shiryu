@@ -5,6 +5,7 @@ from typing import final
 
 from .utils.scm.github import GitHubActionsWorkflows
 from .utils.scm.gitlab import GitLabJobsStages
+from .utils.template.renderer import Template
 
 type VCSExcludeFilesAndFolders = set[str]
 
@@ -37,6 +38,38 @@ class SDKModuleInitContextDirectoryScm:
     gitlab_jobs_stages: GitLabJobsStages = field(default_factory=GitLabJobsStages)
 
 
+@final
+class Templates(dict[str, Template]):
+    """Templates of the files to generate, keyed by output path."""
+
+    def __setitem__(self, key: str, value: Template) -> None:
+        """Set a key without overwriting an existing entry.
+
+        Args:
+            key: Output path.
+            value: Template generating it.
+
+        Raises:
+            KeyError: If `key` already exists in the mapping.
+        """
+        if key in self:
+            msg = f"Key already exists and cannot be overwritten: {key!r}"
+            raise KeyError(msg)
+
+        super().__setitem__(key, value)
+
+    def add(self, template: Template) -> None:
+        """Add a template under its output path.
+
+        Args:
+            template: Template of a file to generate.
+        """
+        self[str(template.template_file.output_path)] = template
+
+
+type Folders = set[str]
+
+
 @dataclass(slots=True)
 class SDKModuleInitContextDirectory:
     """Composite initialization context directory.
@@ -44,6 +77,8 @@ class SDKModuleInitContextDirectory:
     Attributes:
         vcs: Version control system initialization context directory.
         scm: Source control management initialization context directory.
+        templates: Templates of the files to generate, keyed by output path.
+        folders: Empty folders to generate.
     """
 
     vcs: SDKModuleInitContextDirectoryVcs = field(
@@ -52,6 +87,8 @@ class SDKModuleInitContextDirectory:
     scm: SDKModuleInitContextDirectoryScm = field(
         default_factory=SDKModuleInitContextDirectoryScm
     )
+    templates: Templates = field(default_factory=Templates)
+    folders: Folders = field(default_factory=set)
 
 
 @dataclass(slots=True)

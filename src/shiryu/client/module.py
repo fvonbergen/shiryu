@@ -13,7 +13,6 @@ from ..base.module import (
     ProjectAuthor,
     ProjectMetadata,
     ProjectNameType,
-    SCMType,
     SDKModule,
     SDKModuleInitializer,
 )
@@ -109,36 +108,21 @@ class SDKClientModuleInitializer(
         return ["uv", f"--config-file={cls._uv_toml_template_file().output_path}"]
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
         cls,
-        init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
-        platform: PlatformType,
-        container_security_audit_file: TargetFile,
-    ) -> Directory:
-        """Build the initialization directory.
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
 
         Args:
-            init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-            platform: The container platform used for initialization.
-            container_security_audit_file: Container security audit file.
-
-        Returns:
-            The initialization directory.
         """
-        init_directory = await super()._init_directory(
-            init_directory,
-            init_context_directory,
-            project_metadata,
-            scm,
-            platform,
-            container_security_audit_file,
-        )
+        super()._add_templates(init_context_directory, project_metadata)
         project_name = project_metadata.name
         project_authors = project_metadata.authors
         package_name_canonical = get_package_name_canonical(project_name)
@@ -166,7 +150,7 @@ class SDKClientModuleInitializer(
             pyproject_toml_template_file,
             pyproject_toml_template_mapping,
         )
-        init_directory = init_directory.with_new_file(*pyproject_toml_template.render())
+        init_context_directory.templates.add(pyproject_toml_template)
         source_code_package_name_canonical_path = (
             SOURCE_CODE_PATH / package_name_canonical
         )
@@ -177,8 +161,7 @@ class SDKClientModuleInitializer(
             cls._uv_toml_template_file(),
             uv_toml_template_mapping,
         )
-        init_directory = init_directory.with_new_file(*uv_toml_template.render())
-        # uv.lock
+        init_context_directory.templates.add(uv_toml_template)
         # uv run needs the project to be a package and have files.
         # <source_code>/<package_name>/__init__.py
         __init___py_template_mapping = {"package_name": project_name}
@@ -190,7 +173,41 @@ class SDKClientModuleInitializer(
             ),
             __init___py_template_mapping,
         )
-        init_directory = init_directory.with_new_file(*__init___py_template.render())
+        init_context_directory.templates.add(__init___py_template)
+
+    @final
+    @classmethod
+    async def _init_directory(
+        cls,
+        init_directory: Directory,
+        init_context_directory: SDKClientModuleInitContextDirectory,
+        project_metadata: ProjectMetadata,
+        platform: PlatformType,
+        container_security_audit_file: TargetFile,
+    ) -> Directory:
+        """Build the initialization directory.
+
+        Args:
+            init_directory: The dagger directory to initialize.
+            init_context_directory: SDK module initialization directory context.
+            project_metadata: Project metadata.
+            platform: The container platform used for initialization.
+            container_security_audit_file: Container security audit file.
+
+        Returns:
+            The initialization directory.
+        """
+        init_directory = await super()._init_directory(
+            init_directory,
+            init_context_directory,
+            project_metadata,
+            platform,
+            container_security_audit_file,
+        )
+        # uv.lock
+        uv_toml_template = init_context_directory.templates[
+            str(cls._uv_toml_template_file().output_path)
+        ]
         return (
             (
                 await container_uv(
