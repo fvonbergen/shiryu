@@ -6,7 +6,7 @@ from typing import Self, final
 
 from dagger_clients.core import File, core
 
-from ..template import Template
+from ..template.renderer import Template
 
 
 @final
@@ -16,11 +16,11 @@ class TargetFile:
 
     Attributes:
         file: File object to be written.
-        output_directory: Target directory path for the file.
+        output_path: Target path for the file.
     """
 
     file: File
-    output_path: PurePosixPath
+    output_path: str
 
     @classmethod
     def from_template(cls, template: Template) -> Self:
@@ -30,10 +30,10 @@ class TargetFile:
             template: Source template.
 
         Returns:
-            A new instance containing the initialized file and output directory.
+            A new instance containing the initialized file and output path.
         """
-        template_file = template.template_file
+        output_path_str, contents = template.render()
         file_obj = core().file(
-            str(template_file.output_file_name), template.contents, permissions=0o644
+            PurePosixPath(output_path_str).name, contents, permissions=0o644
         )
-        return cls(file=file_obj, output_path=template_file.output_path)
+        return cls(file=file_obj, output_path=output_path_str)

@@ -24,18 +24,17 @@ from .context import (
     SDKModuleInitContextDirectoryScm,
     SDKModuleInitContextDirectoryVcs,
 )
-from .templates import COMMON_JINJA_ENVIRONMENT
+from .templates import COMMON_TEMPLATES_PATH
 from .utils.class_name import ClassName
 from .utils.dagger.client import container_debian, container_git
-from .utils.dagger.directory import directory_with_new_file
 from .utils.dagger.file import TargetFile
 from .utils.dagger.function import DaggerBase, ProjectNameType, SourceType
 from .utils.dagger.metadata import DaggerModuleMetadata, get_dagger_module_metadata
 from .utils.scm.common import SCM
 from .utils.scm.github import github_init
 from .utils.scm.gitlab import GITLAB_FOLDER, GITLAB_JOBS_FOLDER, GitLabJob, gitlab_init
-from .utils.scm.templates import SCM_JINJA_ENVIRONMENT
-from .utils.template import Template, TemplateFile
+from .utils.scm.templates import SCM_TEMPLATES_PATH
+from .utils.template.renderer import Template, TemplateFile
 from .utils.vcs import VCS_PRIMARY_BRANCH, VCS_USER_EMAIL_DEFAULT, VCS_USER_NAME_DEFAULT
 
 # PINNED: gitlab docker version (2026/11/22)
@@ -132,7 +131,7 @@ class SDKModuleInitializer[
             "dagger_version": sdk_dagger_module_metadata.target_version,
         }
         dagger_yml_template = Template(
-            SCM_JINJA_ENVIRONMENT,
+            SCM_TEMPLATES_PATH,
             TemplateFile(
                 Path(f"gitlab/{job_name}.yml"),
                 output_directory=PurePosixPath(GITLAB_FOLDER) / GITLAB_JOBS_FOLDER,
@@ -204,12 +203,11 @@ class SDKModuleInitializer[
             "exclude": sorted(init_context_vcs.exclude_files_folders)
         }
         _gitignore_template = Template(
-            COMMON_JINJA_ENVIRONMENT,
+            COMMON_TEMPLATES_PATH,
             TemplateFile(Path(".gitignore")),
             _gitignore_template_mapping,
         )
-        _directory = container.directory(".")
-        return directory_with_new_file(_directory, _gitignore_template)
+        return container.directory(".").with_new_file(*_gitignore_template.render())
 
     @final
     @staticmethod
@@ -262,7 +260,7 @@ class SDKModuleInitializer[
         """
         readme_md_template_mapping = {"project_name": project_name.capitalize()}
         return Template(
-            COMMON_JINJA_ENVIRONMENT,
+            COMMON_TEMPLATES_PATH,
             cls._readme_md_template_file(),
             readme_md_template_mapping,
         )
@@ -304,7 +302,7 @@ class SDKModuleInitializer[
         """
         _trivyignore_sdk_template_mapping = {}
         return Template(
-            COMMON_JINJA_ENVIRONMENT,
+            COMMON_TEMPLATES_PATH,
             cls._trivyignore_sdk_template_file(),
             _trivyignore_sdk_template_mapping,
         )
@@ -342,23 +340,23 @@ class SDKModuleInitializer[
         )
         # README.md
         readme_md_template = cls._readme_md_template(project_metadata.name)
-        directory = directory_with_new_file(directory, readme_md_template)
+        directory = directory.with_new_file(*readme_md_template.render())
         # LICENSE
         license_template_mapping = {}
         license_template = Template(
-            COMMON_JINJA_ENVIRONMENT,
+            COMMON_TEMPLATES_PATH,
             cls._license_template_file(),
             license_template_mapping,
         )
-        directory = directory_with_new_file(directory, license_template)
+        directory = directory.with_new_file(*license_template.render())
         # CHANGELOG.md
         changelog_md_template_mapping = {}
         changelog_md_template = Template(
-            COMMON_JINJA_ENVIRONMENT,
+            COMMON_TEMPLATES_PATH,
             TemplateFile(Path("CHANGELOG.md")),
             changelog_md_template_mapping,
         )
-        directory = directory_with_new_file(directory, changelog_md_template)
+        directory = directory.with_new_file(*changelog_md_template.render())
         directory = cls.__scm_init(directory, init_context_directory.scm, scm)
         return directory
 
@@ -575,14 +573,13 @@ class SDKModule[
         """
         initializer_cls = cls._initializer_cls()
         _trivyignore_sdk_template = initializer_cls._trivyignore_sdk_template()
-        _trivyignore_sdk_output_path = (
+        _trivyignore_sdk_output_path_str = str(
             _trivyignore_sdk_template.template_file.output_path
         )
-        _trivyignore_sdk_output_path_str = str(_trivyignore_sdk_output_path)
         return (
             TargetFile(
                 source.file(_trivyignore_sdk_output_path_str),
-                _trivyignore_sdk_output_path,
+                _trivyignore_sdk_output_path_str,
             )
             if await source.exists(
                 _trivyignore_sdk_output_path_str, expected_type=ExistsType.REGULAR_TYPE

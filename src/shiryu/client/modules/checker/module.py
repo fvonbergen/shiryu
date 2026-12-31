@@ -14,7 +14,6 @@ from ....base.module import (
     ProjectMetadata,
     SCMType,
 )
-from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
@@ -28,12 +27,12 @@ from ....base.utils.scm.gitlab import (
     build_gitlab_job,
     build_gitlab_stage_job,
 )
-from ....base.utils.template import Template, TemplateFile
+from ....base.utils.template.renderer import Template, TemplateFile
 from ...context import DistributionPackage, SDKClientModuleInitContextDirectory
 from ...module import SDKClientModule, SDKClientModuleInitializer
 from ...utils.path import SOURCE_CODE_FOLDER, SOURCE_CODE_PATH
 from ...utils.python import get_package_name_canonical
-from .templates import CHECKER_JINJA_ENVIRONMENT
+from .templates import CHECKER_TEMPLATES_PATH
 
 
 class CheckerInitializer(SDKClientModuleInitializer):
@@ -144,14 +143,14 @@ class CheckerInitializer(SDKClientModuleInitializer):
         )
         py_typed_template_mapping = {}
         py_typed_template = Template(
-            CHECKER_JINJA_ENVIRONMENT,
+            CHECKER_TEMPLATES_PATH,
             TemplateFile(
                 Path("py.typed"),
                 output_directory=source_code_package_name_canonical_path,
             ),
             py_typed_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, py_typed_template)
+        init_directory = init_directory.with_new_file(*py_typed_template.render())
         # ty.toml
         ty_toml_template_mapping = {
             "project_source_path": SOURCE_CODE_FOLDER,
@@ -160,11 +159,11 @@ class CheckerInitializer(SDKClientModuleInitializer):
             ),
         }
         ty_toml_template = Template(
-            CHECKER_JINJA_ENVIRONMENT,
+            CHECKER_TEMPLATES_PATH,
             cls._ty_toml_template_file(),
             ty_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, ty_toml_template)
+        init_directory = init_directory.with_new_file(*ty_toml_template.render())
         return init_directory
 
 

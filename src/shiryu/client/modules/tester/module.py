@@ -15,7 +15,6 @@ from ....base.module import (
     ProjectMetadata,
     SCMType,
 )
-from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
@@ -29,12 +28,12 @@ from ....base.utils.scm.gitlab import (
     build_gitlab_job,
     build_gitlab_stage_job,
 )
-from ....base.utils.template import Template, TemplateFile
+from ....base.utils.template.renderer import Template, TemplateFile
 from ...context import DistributionPackage, SDKClientModuleInitContextDirectory
 from ...module import SDKClientModule, SDKClientModuleInitializer
 from ...utils.path import SOURCE_CODE_FOLDER, TESTS_FOLDER, TESTS_UNIT_PATH
 from ..checker.module import Checker
-from .templates import TESTER_JINJA_ENVIRONMENT
+from .templates import TESTER_TEMPLATES_PATH
 
 TESTS_PYTHON_FILES: Final = "test_*.py"
 
@@ -191,12 +190,12 @@ class TesterInitializer(SDKClientModuleInitializer):
             "tests_path": tests_unit_path_str,
         }
         pytest_unit_ini_template = Template(
-            TESTER_JINJA_ENVIRONMENT,
+            TESTER_TEMPLATES_PATH,
             cls._pytest_unit_ini_template_file(),
             pytest_unit_init_template_mapping,
         )
-        init_directory = directory_with_new_file(
-            init_directory, pytest_unit_ini_template
+        init_directory = init_directory.with_new_file(
+            *pytest_unit_ini_template.render()
         )
         # .coveragerc
         _coveragerc_template_mapping = {
@@ -204,11 +203,11 @@ class TesterInitializer(SDKClientModuleInitializer):
             "coverage_file_path": cls._coverage_file_name(),
         }
         _coveragerc_template = Template(
-            TESTER_JINJA_ENVIRONMENT,
+            TESTER_TEMPLATES_PATH,
             _coveragerc_template_file,
             _coveragerc_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, _coveragerc_template)
+        init_directory = init_directory.with_new_file(*_coveragerc_template.render())
         # <tests>/<tests_unit>/
         init_directory = init_directory.with_directory(
             tests_unit_path_str, core().directory()

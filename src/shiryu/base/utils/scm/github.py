@@ -10,9 +10,8 @@ from dagger_clients.core import Directory
 
 from ...._package import SDK_PACKAGE_NAME
 from ..case import to_kebab_case, to_snake_case
-from ..dagger.directory import directory_with_new_file
 from ..dagger.metadata import DaggerTargetVersion
-from ..template import Template, TemplateFile
+from ..template.renderer import Template, TemplateFile
 from ..vcs import VCS_PRIMARY_BRANCH
 from .common import (
     CHECKOUT_ACTION_VERSION,
@@ -22,7 +21,7 @@ from .common import (
     build_export_chain,
     get_sdk_module_function_parameters,
 )
-from .templates import SCM_JINJA_ENVIRONMENT
+from .templates import SCM_TEMPLATES_PATH
 
 GITHUB_FOLDER: Final = ".github"
 
@@ -254,7 +253,7 @@ def github_init(
         TemplateError: If rendering a GitHub template or writing a file fails.
     """
     for github_action in github_actions_workflows.actions:
-        directory = directory_with_new_file(directory, github_action.template)
+        directory = directory.with_new_file(*github_action.template.render())
 
     for (
         github_workflow,
@@ -270,7 +269,7 @@ def github_init(
             "jobs": github_workflow_jobs,
         }
         github_workflow_yml_template = Template(
-            SCM_JINJA_ENVIRONMENT,
+            SCM_TEMPLATES_PATH,
             TemplateFile(
                 Path("github/workflow.yml"),
                 output_directory=PurePosixPath(GITHUB_FOLDER) / "workflows",
@@ -278,7 +277,7 @@ def github_init(
             ),
             github_workflow_yml_template_mapping,
         )
-        directory = directory_with_new_file(directory, github_workflow_yml_template)
+        directory = directory.with_new_file(*github_workflow_yml_template.render())
     return directory
 
 
@@ -374,7 +373,7 @@ def build_github_action(
         ),
     }
     action_yml_template = Template(
-        SCM_JINJA_ENVIRONMENT,
+        SCM_TEMPLATES_PATH,
         TemplateFile(
             Path("github/action.yml"),
             output_directory=PurePosixPath(GITHUB_FOLDER) / "actions" / id_,

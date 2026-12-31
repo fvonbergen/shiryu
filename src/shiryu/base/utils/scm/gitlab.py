@@ -10,8 +10,7 @@ from dagger_clients.core import Directory
 
 from ...._package import SDK_PACKAGE_NAME
 from ..case import to_kebab_case, to_snake_case
-from ..dagger.directory import directory_with_new_file
-from ..template import Template, TemplateFile
+from ..template.renderer import Template, TemplateFile
 from ..vcs import VCS_PRIMARY_BRANCH
 from .common import (
     MATCHING_TAGS_REGEX,
@@ -20,7 +19,7 @@ from .common import (
     build_export_chain,
     get_sdk_module_function_parameters,
 )
-from .templates import SCM_JINJA_ENVIRONMENT
+from .templates import SCM_TEMPLATES_PATH
 
 GITLAB_FOLDER: Final = ".gitlab"
 GITLAB_JOBS_FOLDER: Final = "jobs"
@@ -207,7 +206,7 @@ def gitlab_init(
         TemplateError: If rendering a GitLab template or writing a file fails.
     """
     for gitlab_job in gitlab_jobs_stages.jobs:
-        directory = directory_with_new_file(directory, gitlab_job.template)
+        directory = directory.with_new_file(*gitlab_job.template.render())
 
     gitlab_ci_stages: dict[str, str] = {}
     gitlab_stage_jobs_by_id = dict(gitlab_jobs_stages.stages.items())
@@ -219,7 +218,7 @@ def gitlab_init(
         gitlab_stage_file_name = f"{gitlab_stage_name}.yml"
         gitlab_stage_yml_template_mapping = {"jobs": gitlab_stage_jobs}
         gitlab_stage_yml_template = Template(
-            SCM_JINJA_ENVIRONMENT,
+            SCM_TEMPLATES_PATH,
             TemplateFile(
                 Path("gitlab/stage.yml"),
                 output_directory=PurePosixPath(GITLAB_FOLDER) / "stages",
@@ -230,18 +229,18 @@ def gitlab_init(
         gitlab_ci_stages[gitlab_stage_name] = str(
             gitlab_stage_yml_template.template_file.output_path
         )
-        directory = directory_with_new_file(directory, gitlab_stage_yml_template)
+        directory = directory.with_new_file(*gitlab_stage_yml_template.render())
 
     gitlab_ci_yml_template_mapping = {
         "stages": [stage_name.lower() for stage_name in gitlab_ci_stages],
         "paths": gitlab_ci_stages.values(),
     }
     gitlab_ci_yml_template = Template(
-        SCM_JINJA_ENVIRONMENT,
+        SCM_TEMPLATES_PATH,
         TemplateFile(Path("gitlab/.gitlab-ci.yml")),
         gitlab_ci_yml_template_mapping,
     )
-    directory = directory_with_new_file(directory, gitlab_ci_yml_template)
+    directory = directory.with_new_file(*gitlab_ci_yml_template.render())
     return directory
 
 
@@ -333,7 +332,7 @@ def build_gitlab_job(  # noqa: PLR0913
         "artifacts": artifacts,
     }
     job_yml_template = Template(
-        SCM_JINJA_ENVIRONMENT,
+        SCM_TEMPLATES_PATH,
         TemplateFile(
             Path("gitlab/job.yml"),
             output_directory=PurePosixPath(GITLAB_FOLDER) / GITLAB_JOBS_FOLDER,

@@ -1,13 +1,16 @@
 """test_pyproject_toml module."""
 
+from pathlib import Path, PurePosixPath
+
 from packaging.version import Version
 
 from shiryu.base.module import ProjectAuthor
+from shiryu.base.utils.template.renderer import Template, TemplateFile
 from shiryu.client.context import DependencyGroups
-from shiryu.client.templates import PYTHON_JINJA_ENVIRONMENT
+from shiryu.client.templates import PYTHON_TEMPLATES_PATH
 
 
-def test_pyproject_toml(render_template) -> None:
+def test_pyproject_toml() -> None:
     """Test pyproject.toml."""
     # Test pyproject.toml with multiple authors
     project_name = "no-project-name"
@@ -47,12 +50,10 @@ def test_pyproject_toml(render_template) -> None:
         "dependency_groups": dependency_groups.as_specifiers,
     }
 
-    # Render directly by name from your pre-configured environment
-    rendered = render_template(
-        environment=PYTHON_JINJA_ENVIRONMENT,
-        template_name="pyproject.toml.jinja2",
-        context=context,
+    template_file = TemplateFile(
+        Path("pyproject.toml"), output_file_name=PurePosixPath("pyproject.toml")
     )
+    _, rendered = Template(PYTHON_TEMPLATES_PATH, template_file, context).render()
 
     # Generate the string representation for the authors block dynamically
     authors_block = "\n".join(

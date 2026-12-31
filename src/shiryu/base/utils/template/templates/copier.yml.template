@@ -1,0 +1,6 @@
+_templates_suffix: $templates_suffix
+_envops:
+  trim_blocks: true
+  lstrip_blocks: true
+  keep_trailing_newline: true
+  undefined: jinja2.StrictUndefined

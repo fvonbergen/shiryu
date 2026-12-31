@@ -3,6 +3,4 @@
 from pathlib import Path
 from typing import Final
 
-from ...base.utils.template import get_jinja_environment
-
-PYTHON_JINJA_ENVIRONMENT: Final = get_jinja_environment(Path(__file__))
+PYTHON_TEMPLATES_PATH: Final = Path(__file__).parent

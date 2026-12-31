@@ -16,7 +16,6 @@ from ....base.module import (
     ProjectMetadata,
     SCMType,
 )
-from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
@@ -37,7 +36,7 @@ from ....base.utils.scm.gitlab import (
     build_gitlab_stage_job,
     build_gitlab_stage_name,
 )
-from ....base.utils.template import Template, TemplateFile
+from ....base.utils.template.renderer import Template, TemplateFile
 from ....base.utils.vcs import VCS_PRIMARY_BRANCH
 from ...context import DistributionPackage, SDKClientModuleInitContextDirectory
 from ...module import SDKClientModule, SDKClientModuleInitializer
@@ -49,7 +48,7 @@ from ...utils.path import (
 )
 from ...utils.python import get_package_name_canonical
 from ..linter.module import SOURCE_CODE_LINE_LENGTH
-from .templates import DOCUMENTER_JINJA_ENVIRONMENT
+from .templates import DOCUMENTER_TEMPLATES_PATH
 
 DOCSTRING_CODE_LINE_LENGTH: Final = SOURCE_CODE_LINE_LENGTH
 # PINNED: upload-pages-artifact action version (2026/11/22)
@@ -346,7 +345,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
             for node in root_node.walk():
                 if node.file_path is not None:
                     index_template = Template(
-                        DOCUMENTER_JINJA_ENVIRONMENT,
+                        DOCUMENTER_TEMPLATES_PATH,
                         TemplateFile(
                             node.file_path,
                             output_directory=DOCUMENTATION_PATH / node.output_directory,
@@ -354,8 +353,8 @@ class DocumenterInitializer(SDKClientModuleInitializer):
                         ),
                         {"title": node.title},
                     )
-                    init_directory = directory_with_new_file(
-                        init_directory, index_template
+                    init_directory = init_directory.with_new_file(
+                        *index_template.render()
                     )
         # zensical.toml
         project_name = project_metadata.name
@@ -380,11 +379,11 @@ class DocumenterInitializer(SDKClientModuleInitializer):
             "reference_api_reference_path": str(reference_api_reference_path),
         }
         zensical_toml_template = Template(
-            DOCUMENTER_JINJA_ENVIRONMENT,
+            DOCUMENTER_TEMPLATES_PATH,
             cls._zensical_toml_template_file(),
             zensical_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, zensical_toml_template)
+        init_directory = init_directory.with_new_file(*zensical_toml_template.render())
         return init_directory
 
 

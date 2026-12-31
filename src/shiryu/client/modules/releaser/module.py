@@ -18,7 +18,6 @@ from ....base.module import (
     SCMType,
 )
 from ....base.utils.dagger.client import container_debian, container_git
-from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
 from ....base.utils.dagger.function import SourceType
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
@@ -37,11 +36,11 @@ from ....base.utils.scm.gitlab import (
     build_gitlab_job,
     build_gitlab_stage_job,
 )
-from ....base.utils.template import Template, TemplateFile
+from ....base.utils.template.renderer import Template, TemplateFile
 from ....base.utils.vcs import VCS_PRIMARY_BRANCH
 from ...context import DistributionPackage, SDKClientModuleInitContextDirectory
 from ...module import ExecutionMode, SDKClientModule, SDKClientModuleInitializer
-from .templates import RELEASER_JINJA_ENVIRONMENT
+from .templates import RELEASER_TEMPLATES_PATH
 
 AuthTokenType = Secret
 AuthTokenDaggerType = Annotated[
@@ -241,11 +240,12 @@ class ReleaserInitializer(SDKClientModuleInitializer):
         # .cz.toml
         _cz_toml_template_mapping = {}
         _cz_toml_template = Template(
-            RELEASER_JINJA_ENVIRONMENT,
+            RELEASER_TEMPLATES_PATH,
             cls._cz_toml_template_file(),
             _cz_toml_template_mapping,
         )
-        return directory_with_new_file(init_directory, _cz_toml_template)
+        init_directory = init_directory.with_new_file(*_cz_toml_template.render())
+        return init_directory
 
 
 @dagger.object_type

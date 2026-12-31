@@ -32,13 +32,14 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
+  # https://copier.readthedocs.io/en/stable/changelog/#v9150-2026-04-30
+  # >= 9.15.0: add support for enabling StrictUndefined in Jinja environment (#2587)
+  "copier>=9.15.0",
   "dagger-io==1.0.0",
   "dagger-clients-core==1.0.0",
-  # >= 3.0.0: jinja is usable after version 3.0.0. Before that version throws: `ImportError: cannot
-  #   import name 'soft_unicode' from 'markupsafe'`
-  "jinja2>=3.0.0",
   # https://github.com/pypa/packaging/blob/main/CHANGELOG.rst#232---2023-10-01
-  # >= 23.2: Introduce the validate keyword parameter to utils.normalize_name()
+  # >= 23.2: Introduce the validate keyword parameter to utils.canonicalize_name()
+  # (the changelog calls it normalize_name)
   "packaging>=23.2",
 ]
 

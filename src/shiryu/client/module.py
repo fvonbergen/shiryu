@@ -17,13 +17,12 @@ from ..base.module import (
     SDKModule,
     SDKModuleInitializer,
 )
-from ..base.utils.dagger.directory import directory_with_new_file
 from ..base.utils.dagger.file import TargetFile
 from ..base.utils.dagger.function import SourceType
 from ..base.utils.dagger.metadata import DaggerModuleMetadata
-from ..base.utils.template import Template, TemplateFile
+from ..base.utils.template.renderer import Template, TemplateFile
 from .context import SDKClientModuleInitContextDirectory
-from .templates import PYTHON_JINJA_ENVIRONMENT
+from .templates import PYTHON_TEMPLATES_PATH
 from .utils.dagger.client import UV_LOWER_BOUND_REQUIRES_PYTHON, container_uv
 from .utils.path import SOURCE_CODE_FOLDER, SOURCE_CODE_PATH
 from .utils.python import get_package_name_canonical, python_supported_versions
@@ -163,37 +162,35 @@ class SDKClientModuleInitializer(
             "dependency_groups": dependency_groups.as_specifiers,
         }
         pyproject_toml_template = Template(
-            PYTHON_JINJA_ENVIRONMENT,
+            PYTHON_TEMPLATES_PATH,
             pyproject_toml_template_file,
             pyproject_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(
-            init_directory, pyproject_toml_template
-        )
+        init_directory = init_directory.with_new_file(*pyproject_toml_template.render())
         source_code_package_name_canonical_path = (
             SOURCE_CODE_PATH / package_name_canonical
         )
         # uv.toml
         uv_toml_template_mapping = {}
         uv_toml_template = Template(
-            PYTHON_JINJA_ENVIRONMENT,
+            PYTHON_TEMPLATES_PATH,
             cls._uv_toml_template_file(),
             uv_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, uv_toml_template)
+        init_directory = init_directory.with_new_file(*uv_toml_template.render())
         # uv.lock
         # uv run needs the project to be a package and have files.
         # <source_code>/<package_name>/__init__.py
         __init___py_template_mapping = {"package_name": project_name}
         __init___py_template = Template(
-            PYTHON_JINJA_ENVIRONMENT,
+            PYTHON_TEMPLATES_PATH,
             TemplateFile(
                 Path("__init__.py"),
                 output_directory=source_code_package_name_canonical_path,
             ),
             __init___py_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, __init___py_template)
+        init_directory = init_directory.with_new_file(*__init___py_template.render())
         return (
             (
                 await container_uv(
@@ -297,7 +294,9 @@ class SDKClientModule(
         uv_toml_output_path = initializer_cls._uv_toml_template_file().output_path
         uv_toml_output_path_str = str(uv_toml_output_path)
 
-        return TargetFile(source.file(uv_toml_output_path_str), uv_toml_output_path)
+        return TargetFile(
+            source.file(uv_toml_output_path_str), str(uv_toml_output_path)
+        )
 
     @final
     @staticmethod

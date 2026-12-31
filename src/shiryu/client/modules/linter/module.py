@@ -24,7 +24,6 @@ from ....base.module import (
     ProjectMetadata,
     SCMType,
 )
-from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
@@ -40,13 +39,13 @@ from ....base.utils.scm.gitlab import (
     build_gitlab_job,
     build_gitlab_stage_job,
 )
-from ....base.utils.template import Template, TemplateFile
+from ....base.utils.template.renderer import Template, TemplateFile
 from ....base.utils.vcs import VCS_PRIMARY_BRANCH, VCS_TARGET_REF
 from ...context import DistributionPackage, SDKClientModuleInitContextDirectory
 from ...module import ExecutionMode, SDKClientModule, SDKClientModuleInitializer
 from ...utils.path import DOCUMENTATION_FOLDER, TESTS_UNIT_PATH
 from ..tester.module import TESTS_PYTHON_FILES
-from .templates import LINTER_JINJA_ENVIRONMENT
+from .templates import LINTER_TEMPLATES_PATH
 
 SOURCE_CODE_LINE_LENGTH: Final = 88
 DOC_LINE_LENGTH: Final = 100
@@ -288,11 +287,11 @@ class LinterInitializer(SDKClientModuleInitializer):
         # cchk.toml
         cchk_toml_template_mapping = {}
         cchk_toml_template = Template(
-            LINTER_JINJA_ENVIRONMENT,
+            LINTER_TEMPLATES_PATH,
             cls._cchk_toml_template_file(),
             cchk_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, cchk_toml_template)
+        init_directory = init_directory.with_new_file(*cchk_toml_template.render())
         # ruff.toml
         ruff_toml_template_mapping = {
             "cache_folder": cls._ruff_cache_folder(),
@@ -300,23 +299,23 @@ class LinterInitializer(SDKClientModuleInitializer):
             "tests_files_path": f"{TESTS_UNIT_PATH}/**/{TESTS_PYTHON_FILES}",
         }
         ruff_toml_template = Template(
-            LINTER_JINJA_ENVIRONMENT,
+            LINTER_TEMPLATES_PATH,
             cls._ruff_toml_template_file(),
             ruff_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, ruff_toml_template)
+        init_directory = init_directory.with_new_file(*ruff_toml_template.render())
         # .pymarkdown.toml
         _pymarkdown_toml_template_mapping = {
             "code_line_length": SOURCE_CODE_LINE_LENGTH,
             "doc_line_length": DOC_LINE_LENGTH,
         }
         _pymarkdown_toml_template = Template(
-            LINTER_JINJA_ENVIRONMENT,
+            LINTER_TEMPLATES_PATH,
             cls._pymarkdown_toml_template_file(),
             _pymarkdown_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(
-            init_directory, _pymarkdown_toml_template
+        init_directory = init_directory.with_new_file(
+            *_pymarkdown_toml_template.render()
         )
         return init_directory
 
