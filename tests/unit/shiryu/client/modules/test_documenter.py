@@ -85,7 +85,7 @@ async def test_documenter_init(
 
     init_changeset = await (await Documenter.create(ws=inputs.workspace))._init(
         project_name=inputs.project_name,
-        is_update=inputs.is_update,
+        override=inputs.override,
         scm=inputs.scm,
         platform=inputs.platform,
     )
@@ -110,12 +110,12 @@ async def test_documenter_document_without_keyword(
     """
     source = core().directory()
     project_name = PROJECT_NAME_DEFAULT
-    is_update = False
+    override = False
     scm = [SCM.GITHUB, SCM.GITLAB]
     platform = Platform("linux/amd64")
 
     init_changeset = await (await Documenter.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+        project_name=project_name, override=override, scm=scm, platform=platform
     )
     init_source = source.with_changes(init_changeset)
     site_directory = await (
@@ -159,8 +159,17 @@ async def test_documenter_document_without_keyword(
         r"^tutorials/index\.html$",
     )
 
+    # NOTE: this is because SUMMARY is added in the feat/add-documentation branch
+    #  After merge documentation, the SUMMARY files will be included in the site entries
+    #  and these lines can be removed.
+    site_entries = await site_directory.glob("**/*")
+    site_entries_without_summaries = (
+        entry
+        for entry in site_entries
+        if re.search(r"(?:^|/)SUMMARY(?:/|$)", entry) is None
+    )
     for entry, pattern in zip(
-        await site_directory.glob("**/*"), expected_changeset_patterns, strict=True
+        site_entries_without_summaries, expected_changeset_patterns, strict=True
     ):
         assert re.compile(pattern).fullmatch(entry), (
             f"Failed matching '{entry}' against '{pattern}'"

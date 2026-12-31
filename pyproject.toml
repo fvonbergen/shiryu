@@ -40,6 +40,8 @@ dependencies = [
   # https://github.com/pypa/packaging/blob/main/CHANGELOG.rst#232---2023-10-01
   # >= 23.2: Introduce the validate keyword parameter to utils.normalize_name()
   "packaging>=23.2",
+  "tomlkit>=0.13.3",
+  "requests>=2.34.2",
 ]
 
 [project.urls]

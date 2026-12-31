@@ -68,16 +68,13 @@ def test_get_jinja_environment_missing_dir() -> None:
 
 def test_get_jinja_environment_outside_package_path() -> None:
     """Test the get_jinja_environment function for an invalid package path."""
-    invalid_package_path = "other_root"
-    msg = (
-        "'/workspace/tests/unit/shiryu/base/utils/_template_data' is not in the subpath"
-        f" of '/workspace/tests/unit/shiryu/base/utils/{invalid_package_path}'"
-    )
+    invalid_package_path = PACKAGE_ROOT / "other_root"
+    msg = f"'{TEMPLATE_FILE.parent}' is not in the subpath of '{invalid_package_path}'"
     with pytest.raises(ValueError, match=msg):
         get_jinja_environment(
             TEMPLATE_FILE,
             package_name=TEST_PACKAGE_NAME,
-            package_path=PACKAGE_ROOT / invalid_package_path,
+            package_path=invalid_package_path,
         )
 
 
