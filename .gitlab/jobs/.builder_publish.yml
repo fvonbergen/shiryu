@@ -8,4 +8,7 @@ include:
     REPOSITORY_TOKEN_: "env://REPOSITORY_TOKEN"
     REPOSITORY_URL: "${REPOSITORY_URL}"
   script:
-    - dagger call shiryu builder publish --platform="${PLATFORM}" --repository-token="${REPOSITORY_TOKEN_}" --repository-url="${REPOSITORY_URL}"
+    - dagger call shiryu builder publish --platform="${PLATFORM}" --repository-token="${REPOSITORY_TOKEN_}" --repository-url="${REPOSITORY_URL}" export --path=./.
+  artifacts:
+    paths:
+      - dist/

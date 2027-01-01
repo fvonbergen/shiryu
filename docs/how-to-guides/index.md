@@ -6,7 +6,7 @@ Each guide helps you complete one task with Shiryu. If you have never used it, s
 
 ## Set up a project
 
-- [Add Shiryu to project](add-shiryu.md): adopt it in an existing repository or refresh the
+- [Add Shiryu to a project](add-shiryu.md): adopt it in an existing repository or refresh the
 generated files.
 - [Set up CI](set-up-ci.md): run the stages in GitHub Actions or GitLab CI.
 

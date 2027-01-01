@@ -1,0 +1,18 @@
+name: "generate stale"
+description: "Runs generate stale function on a project"
+
+inputs:
+  dagger_cloud_token:
+    description: "Dagger cloud token"
+
+runs:
+  using: "composite"
+  steps:
+    - id: call_dagger_generate_stale
+      name: Call Dagger Generate stale
+      uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+      with:
+        version: "v1.0.0"
+        verb: call
+        args: shiryu generate stale
+        cloud-token: ${{ inputs.dagger_cloud_token }}

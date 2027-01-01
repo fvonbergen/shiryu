@@ -9,14 +9,9 @@ from typing import Annotated, Any, Final, final, get_args, get_origin
 
 import dagger
 from dagger_clients.core import Changeset, Directory, Secret
-from packaging.version import Version
 
 from ..case import to_kebab_case
 
-# PINNED: dagger-for-github action version (2026/11/22)
-DAGGER_FOR_GITHUB_ACTION_VERSION: Final = Version("8.4.1")
-# PINNED: checkout action version (2026/11/22)
-CHECKOUT_ACTION_VERSION: Final = Version("7.0.1")
 MATCHING_TAGS_REGEX: Final = r"v[0-9]+\.[0-9]+\.[0-9]+"
 
 

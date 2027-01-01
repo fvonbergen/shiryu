@@ -23,7 +23,7 @@ Make sure that Docker or Podman is running, then check your setup:
 ```bash
 git --version
 docker info # or: podman info
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger version
+dagger version
 ```
 
 You also need an internet connection, because Dagger downloads images and packages.
@@ -43,7 +43,7 @@ The directory name becomes the project name.
 ## 2. Install Shiryu
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger module install https://github.com/fvonbergen/shiryu.git
+dagger module install https://github.com/fvonbergen/shiryu.git
 ```
 
 A `dagger.toml` file appears. It records that this workspace uses Shiryu.
@@ -51,13 +51,13 @@ A `dagger.toml` file appears. It records that this workspace uses Shiryu.
 ## 3. Generate the project
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger generate
+dagger generate
 ```
 
-This creates a GitHub Actions workflows. If you use GitLab, run this command instead:
+This creates GitHub Actions workflows. If you use GitLab, run this command instead:
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger generate --scm=gitlab
+dagger call shiryu generate --scm=gitlab changeset
 ```
 
 Review the proposed files and apply them. You now have:
@@ -88,19 +88,19 @@ git commit                                                                      
   --message "Add the project structure, tool configuration and CI files with Shiryu."
 ```
 
-The first `--message` follows Conventional Commits: a type,a colon and a short summary. The second
+The first `--message` follows Conventional Commits: a type, a colon and a short summary. The second
 one adds a longer description, called the body, which is optional.
 
 ## 5. Run the checks
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger check
+dagger check
 ```
 
 The first run downloads container images and tools, so it takes longer than later runs. Every check
-runs in a container. You did not install Python, nor tool on your machine.
+runs in a container. You did not install Python, nor any tool on your machine.
 
-In CI, the Quality stage runs these same checks on every push.
+In CI, the Quality stage runs these same checks on pull requests and pushes to `main`.
 
 ## Next steps
 
@@ -111,7 +111,6 @@ Keep working on your project:
 
 Understand what you have just used:
 
-[Toolchain](../reference/toolchain.md): the tool picked for each job.
-
+- [Toolchain](../reference/toolchain.md): the tool picked for each job.
 - [Dagger commands](../reference/commands.md): how Shiryu runs those tools.
 - [From tools to Dagger commands](../explanation/from-tools-to-commands.md): why the two are separate.

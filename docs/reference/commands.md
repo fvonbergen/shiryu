@@ -3,11 +3,12 @@ title: Dagger commands
 ---
 
 Commands take the form `dagger call shiryu <module> <function>`. To list the functions and options
-available in your version, add `--help`:
+available in your version, add `--help`. To turn off Dagger's messages and telemetry, run
+`export DAGGER_NO_NAG=1 DO_NOT_TRACK=1` once.
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger call shiryu --help
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger call shiryu linter --help
+dagger call shiryu --help
+dagger call shiryu linter --help
 ```
 
 In the tables, **Check** means that `dagger check` runs the function.
@@ -51,7 +52,7 @@ In the tables, **Check** means that `dagger check` runs the function.
 |-------------------|-------|--------------------------------------------|
 | `builder build`   | No    | `uv build`; returns `dist/`                |
 | `builder test`    | Yes   | `uv build`, `pip install`, `pip uninstall` |
-| `builder publish` | No    | `uv build`, `uv publish`                   |
+| `builder publish` | No    | `uv build`, `uv publish`; returns `dist/`  |
 
 ## Documenter
 

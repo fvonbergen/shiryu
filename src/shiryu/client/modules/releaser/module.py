@@ -7,7 +7,7 @@ from typing import Annotated, Final, final
 from urllib.parse import quote, urlsplit, urlunsplit
 
 import dagger
-from dagger_clients.core import Container, Directory, ReturnType, Secret
+from dagger_clients.core import Container, ReturnType, Secret
 from packaging.version import Version
 
 from ....base.module import (
@@ -15,10 +15,8 @@ from ....base.module import (
     PlatformDaggerType,
     PlatformType,
     ProjectMetadata,
-    SCMType,
 )
 from ....base.utils.dagger.client import container_debian, container_git
-from ....base.utils.dagger.directory import directory_with_new_file
 from ....base.utils.dagger.file import TargetFile
 from ....base.utils.dagger.function import SourceType
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
@@ -86,36 +84,6 @@ GITHUB_HOSTNAME: Final = "github.com"
 GITHUB_API_URL: Final = "https://api.github.com"
 
 
-def build_release_request(
-    push_url: PushUrl, tag: str, notes: str
-) -> tuple[str, str, str]:
-    """Build the request that creates a release in the SCM hosting a push URL.
-
-    Args:
-        push_url: Credential-free HTTPS push URL.
-        tag: The release tag.
-        notes: The release notes.
-
-    Returns:
-        The API endpoint, the authorization header prefix (the token is appended) and
-        the JSON payload.
-    """
-    parsed = urlsplit(push_url)
-    repository_path = parsed.path.strip("/").removesuffix(".git")
-    if parsed.hostname == GITHUB_HOSTNAME:
-        return (
-            f"{GITHUB_API_URL}/repos/{repository_path}/releases",
-            "Authorization: Bearer",
-            json.dumps({"tag_name": tag, "name": tag, "body": notes}),
-        )
-    repository_path_quote = quote(repository_path, safe="")
-    return (
-        f"https://{parsed.netloc}/api/v4/projects/{repository_path_quote}/releases",
-        "PRIVATE-TOKEN:",
-        json.dumps({"tag_name": tag, "name": tag, "description": notes}),
-    )
-
-
 class ReleaserInitializer(SDKClientModuleInitializer):
     """ReleaserInitializer class."""
 
@@ -160,7 +128,6 @@ class ReleaserInitializer(SDKClientModuleInitializer):
                         (GitHubWorkflowStepInputParameter("fetch-depth", "0"),)
                     ),
                 ),
-                outputs=(("tag", "${{ steps.releaser_release.outputs.tag }}"),),
                 permissions=(("contents", "write"),),
             )
         )
@@ -174,12 +141,12 @@ class ReleaserInitializer(SDKClientModuleInitializer):
             ),
         )
         init_context_directory.scm.gitlab_jobs_stages.jobs.add(gitlab_job)
-        gitlab_stage_id_quality = GitLabStageId.RELEASE
+        gitlab_stage_id_release = GitLabStageId.RELEASE
         init_context_directory.scm.gitlab_jobs_stages.stages[
-            gitlab_stage_id_quality
+            gitlab_stage_id_release
         ].add(
             build_gitlab_stage_job(
-                gitlab_stage_id_quality,
+                gitlab_stage_id_release,
                 gitlab_job,
                 when=GitLabJobWhen.MANUAL,
                 environment=GitLabJobEnvironmentId.PRODUCTION.value,
@@ -208,36 +175,21 @@ class ReleaserInitializer(SDKClientModuleInitializer):
         return TemplateFile(Path(".cz.toml"))
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
         cls,
-        init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
-        platform: PlatformType,
-        container_security_audit_file: TargetFile,
-    ) -> Directory:
-        """Build the initialization directory.
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
 
         Args:
-            init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-            platform: The container platform used for initialization.
-            container_security_audit_file: Container security audit file.
-
-        Returns:
-            The initialization directory.
         """
-        init_directory = await super()._init_directory(
-            init_directory,
-            init_context_directory,
-            project_metadata,
-            scm,
-            platform,
-            container_security_audit_file,
-        )
+        super()._add_templates(init_context_directory, project_metadata)
         # .cz.toml
         _cz_toml_template_mapping = {}
         _cz_toml_template = Template(
@@ -245,7 +197,7 @@ class ReleaserInitializer(SDKClientModuleInitializer):
             cls._cz_toml_template_file(),
             _cz_toml_template_mapping,
         )
-        return directory_with_new_file(init_directory, _cz_toml_template)
+        init_context_directory.templates.add(_cz_toml_template)
 
 
 @dagger.object_type
@@ -280,11 +232,7 @@ class Releaser(SDKClientModule):
 
         # Convert SCP-style SSH syntax
         # (git@host.com:org/repo.git -> https://host.com/org/repo.git)
-        if (
-            clean_url.startswith("git@")
-            and ":" in clean_url
-            and not clean_url.startswith("git://")
-        ):
+        if clean_url.startswith("git@") and ":" in clean_url:
             host_part, path_part = clean_url[4:].split(":", 1)
             clean_url = f"https://{host_part}/{path_part}"
 
@@ -294,7 +242,9 @@ class Releaser(SDKClientModule):
         # component to ensure raw remotes written to .git/config contain zero embedded
         # credentials.
         hostname = parsed.hostname or ""
-        port_suffix = f":{parsed.port}" if parsed.port else ""
+        # An SSH port is not valid for HTTPS.
+        keep_port = parsed.port and parsed.scheme != "ssh"
+        port_suffix = f":{parsed.port}" if keep_port else ""
         clean_netloc = f"{hostname}{port_suffix}"
 
         return urlunsplit(
@@ -350,22 +300,39 @@ class Releaser(SDKClientModule):
         Raises:
             RuntimeError: If HEAD is not the tip of the remote release branch.
         """
-        remote_ref = f"refs/remotes/origin/{branch}"
-        executed_container = container.with_exec(
-            ["git", "rev-parse", "HEAD", remote_ref], expect=ReturnType.ANY
-        )
-        head_sha, _, remote_sha = (
-            (await executed_container.stdout()).strip().partition("\n")
-        )
-        if await executed_container.exit_code() != 0 or head_sha != remote_sha:
-            msg = (
-                f"Releases can only be made from the top of {branch} "
-                f"(HEAD={head_sha or 'unknown'}, "
-                f"{remote_ref}={remote_sha or 'missing'})"
-            )
+        # Lists the remote branch only if it exists and points to HEAD.
+        matching_ref = await container.with_exec(
+            ["git", "for-each-ref", "--points-at=HEAD", f"refs/remotes/origin/{branch}"]
+        ).stdout()
+        if not matching_ref.strip():
+            msg = f"Releases can only be made from the top of {branch}"
             raise RuntimeError(msg)
 
-    # TODO: use packageing version
+    @final
+    @staticmethod
+    async def __is_nothing_to_release(container: Container) -> bool:
+        """Check the result of the last `cz bump` command.
+
+        Args:
+            container: Container that ran `cz bump`, accepting any exit code.
+
+        Returns:
+            `True` if there is nothing to release, `False` if the command succeeded.
+
+        Raises:
+            RuntimeError: If the command failed.
+        """
+        exit_code = await container.exit_code()
+        if exit_code in CZ_NOTHING_TO_RELEASE_EXIT_CODES:
+            return True
+        if exit_code != 0:
+            (stdout, stderr) = await asyncio.gather(
+                container.stdout(), container.stderr()
+            )
+            msg = f"{stdout}{stderr}"
+            raise RuntimeError(msg)
+        return False
+
     @final
     @classmethod
     async def __bump(
@@ -373,7 +340,7 @@ class Releaser(SDKClientModule):
         container: Container,
         vcs_user_name: VCSUserNameType,
         vcs_user_email: VCSUserEMailType,
-    ) -> tuple[Container, str] | None:
+    ) -> tuple[Container, Version] | None:
         """Bump the project version, update the changelog, commit and tag.
 
         Args:
@@ -399,23 +366,15 @@ class Releaser(SDKClientModule):
                 expect=ReturnType.ANY,
             )
         )
-        exit_code = await executed_container.exit_code()
-        if exit_code in CZ_NOTHING_TO_RELEASE_EXIT_CODES:
+        if await cls.__is_nothing_to_release(executed_container):
             return None
-        if exit_code != 0:
-            (stdout, stderr) = await asyncio.gather(
-                executed_container.stdout(), executed_container.stderr()
-            )
-            msg = f"{stdout}{stderr}"
-            raise RuntimeError(msg)
 
         version_container = executed_container.with_exec(
             cls._build_uv_run_command(
                 ["cz", "version", "--project"], execution_mode=ExecutionMode.SCRIPT
-            ),
-            expect=ReturnType.ANY,
+            )
         )
-        version = (await version_container.stdout()).strip()
+        version = Version((await version_container.stdout()).strip())
         return executed_container, version
 
     @final
@@ -439,7 +398,6 @@ class Releaser(SDKClientModule):
         _, _, notes = changelog.strip().partition("\n")
         return notes.strip()
 
-    # TODO: use packaging version
     @final
     @classmethod
     async def __push(  # noqa: PLR0913, PLR0917
@@ -447,22 +405,19 @@ class Releaser(SDKClientModule):
         container: Container,
         push_urls: PushUrls,
         branch: BranchType,
-        version: str,
+        tag: str,
         auth_user_name: AuthUserNameType,
         auth_token: AuthTokenType,
-    ) -> Container:
+    ) -> None:
         """Push the release commit and tag atomically.
 
         Args:
             container: Container with the release commit and tag.
             push_urls: Credential-free HTTPS push URLs.
             branch: Release branch.
-            version: The release version.
+            tag: The release tag.
             auth_user_name: User name sent along with the token.
             auth_token: Token with write access to the repository.
-
-        Returns:
-            The container after pushing.
         """
         # Security: the token is a Dagger secret env var, so it is masked in logs and
         # excluded from the cache key. The inline helper only references
@@ -491,10 +446,41 @@ class Releaser(SDKClientModule):
                     "--atomic",
                     push_url,
                     f"HEAD:refs/heads/{branch}",
-                    f"refs/tags/{version}",
+                    f"refs/tags/{tag}",
                 ]
             )
-        return await container.sync()
+        await container.sync()
+
+    @final
+    @staticmethod
+    def _build_release_request(
+        push_url: PushUrl, tag: str, notes: str
+    ) -> tuple[str, str, str]:
+        """Build the request that creates a release in the SCM hosting a push URL.
+
+        Args:
+            push_url: Credential-free HTTPS push URL.
+            tag: The release tag.
+            notes: The release notes.
+
+        Returns:
+            The API endpoint, the authorization header prefix (the token is appended)
+            and the JSON payload.
+        """
+        parsed = urlsplit(push_url)
+        repository_path = parsed.path.strip("/").removesuffix(".git")
+        if parsed.hostname == GITHUB_HOSTNAME:
+            return (
+                f"{GITHUB_API_URL}/repos/{repository_path}/releases",
+                "Authorization: Bearer",
+                json.dumps({"tag_name": tag, "name": tag, "body": notes}),
+            )
+        repository_path_quote = quote(repository_path, safe="")
+        return (
+            f"https://{parsed.netloc}/api/v4/projects/{repository_path_quote}/releases",
+            "PRIVATE-TOKEN:",
+            json.dumps({"tag_name": tag, "name": tag, "description": notes}),
+        )
 
     @final
     @classmethod
@@ -506,7 +492,7 @@ class Releaser(SDKClientModule):
         auth_token: AuthTokenType,
         platform: PlatformType,
         container_security_audit_file: TargetFile,
-    ) -> Container:
+    ) -> None:
         """Create the GitHub or GitLab release of a pushed tag in every push URL.
 
         Args:
@@ -516,9 +502,6 @@ class Releaser(SDKClientModule):
             auth_token: Token with write access to the repository releases.
             platform: The container platform.
             container_security_audit_file: Container security audit file.
-
-        Returns:
-            The container after creating the releases.
         """
         container = (
             await container_debian(
@@ -534,7 +517,7 @@ class Releaser(SDKClientModule):
             '--data "@$2" "$3"'
         )
         for index, push_url in enumerate(push_urls):
-            endpoint, authorization_header, payload = build_release_request(
+            endpoint, authorization_header, payload = cls._build_release_request(
                 push_url, tag, notes
             )
             payload_path = str(PurePosixPath("/tmp") / f"release-{index}.json")  # noqa: S108
@@ -549,15 +532,16 @@ class Releaser(SDKClientModule):
                     endpoint,
                 ]
             )
-        return container
+        await container.sync()
 
     @final
     @dagger.function(
         doc="Bump version, update changelog, commit, tag, push, and release."
     )
-    async def release(  # noqa: PLR0913, PLR0917
+    async def release(  # noqa: PLR0913
         self,
         auth_token: AuthTokenDaggerType,
+        *,
         auth_user_name: AuthUserNameDaggerType = AUTH_USER_NAME_DAGGER_DEFAULT,
         branch: BranchDaggerType = VCS_PRIMARY_BRANCH,
         vcs_user_name: VCSUserNameDaggerType = VCS_USER_NAME_DAGGER_DEFAULT,
@@ -580,12 +564,13 @@ class Releaser(SDKClientModule):
 
         Raises:
             RuntimeError: If release validation or version bump execution fails.
+            dagger.ExecError: If pushing or creating the release fails.
         """
         source = self.source
         container_security_audit_file = await self._container_security_audit_file(
             source
         )
-        exclude: list[str] = []
+        exclude = []
         container, push_urls = await asyncio.gather(
             self._exec_container(source, exclude, platform),
             self.__get_clean_push_urls(source, platform, container_security_audit_file),
@@ -595,26 +580,20 @@ class Releaser(SDKClientModule):
         if bump_result is None:
             return ""
         bump_container, version = bump_result
-        notes = await self.__release_notes(bump_container, version)
+        tag = f"v{version}"
+        notes = await self.__release_notes(bump_container, str(version))
         await self.__push(
-            bump_container, push_urls, branch, f"v{version}", auth_user_name, auth_token
+            bump_container, push_urls, branch, tag, auth_user_name, auth_token
         )
-        await (
-            await self.__create_releases(
-                push_urls,
-                f"v{version}",
-                notes,
-                auth_token,
-                platform,
-                container_security_audit_file,
-            )
-        ).sync()
-        return f"v{version}"
+        await self.__create_releases(
+            push_urls, tag, notes, auth_token, platform, container_security_audit_file
+        )
+        return tag
 
     @final
     @dagger.function(doc="Run a release in dry run.")
     async def dry_run(
-        self, platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT
+        self, *, platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT
     ) -> str:
         """Run a release in dry run.
 
@@ -623,8 +602,11 @@ class Releaser(SDKClientModule):
 
         Returns:
             Output stdout from running the release dry run.
+
+        Raises:
+            RuntimeError: If the dry run fails.
         """
-        exclude: list[str] = []
+        exclude = []
         container = await self._exec_container(self.source, exclude, platform)
         executed_container = container.with_exec(
             self._build_uv_run_command(
@@ -633,6 +615,7 @@ class Releaser(SDKClientModule):
             ),
             expect=ReturnType.ANY,
         )
+        await self.__is_nothing_to_release(executed_container)
         return await executed_container.stdout()
 
 

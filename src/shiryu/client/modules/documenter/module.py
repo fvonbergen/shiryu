@@ -9,17 +9,10 @@ import dagger
 from dagger_clients.core import Container, Directory, Service
 from packaging.version import Version
 
-from ....base.module import (
-    PLATFORM_DAGGER_DEFAULT,
-    PlatformDaggerType,
-    PlatformType,
-    ProjectMetadata,
-    SCMType,
-)
-from ....base.utils.dagger.directory import directory_with_new_file
-from ....base.utils.dagger.file import TargetFile
+from ....base.module import PLATFORM_DAGGER_DEFAULT, PlatformDaggerType, ProjectMetadata
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
+    GitHubConcurrency,
     GitHubJobEnvironment,
     GitHubWorkflowId,
     GitHubWorkflowJobStep,
@@ -32,10 +25,8 @@ from ....base.utils.scm.gitlab import (
     GitLabArtifacts,
     GitLabJobEnvironmentId,
     GitLabStageId,
-    GitLabStageJob,
     build_gitlab_job,
     build_gitlab_stage_job,
-    build_gitlab_stage_name,
 )
 from ....base.utils.template import Template, TemplateFile
 from ....base.utils.vcs import VCS_PRIMARY_BRANCH
@@ -53,9 +44,18 @@ from .templates import DOCUMENTER_JINJA_ENVIRONMENT
 
 DOCSTRING_CODE_LINE_LENGTH: Final = SOURCE_CODE_LINE_LENGTH
 # PINNED: upload-pages-artifact action version (2026/11/22)
+UPLOAD_PAGES_ARTIFACT_ACTION_SHA: Final = "fc324d3547104276b827a68afc52ff2a11cc49c9"
 UPLOAD_PAGES_ARTIFACT_ACTION_VERSION: Final = Version("5.0.0")
+UPLOAD_PAGES_ARTIFACT_ACTION: Final = (
+    f"actions/upload-pages-artifact@{UPLOAD_PAGES_ARTIFACT_ACTION_SHA} "
+    f"# v{UPLOAD_PAGES_ARTIFACT_ACTION_VERSION}"
+)
 # PINNED: deploy-pages action version (2026/11/22)
+DEPLOY_PAGES_ACTION_SHA: Final = "368f82528645a54fb793d4d04e342629a3f51346"
 DEPLOY_PAGES_ACTION_VERSION: Final = Version("5.0.1")
+DEPLOY_PAGES_ACTION: Final = (
+    f"actions/deploy-pages@{DEPLOY_PAGES_ACTION_SHA} # v{DEPLOY_PAGES_ACTION_VERSION}"
+)
 DEPLOY_PAGES_ACTION_ID: Final = "deploy_to_github_pages"
 GITHUB_PAGES_ENVIRONMENT: Final = GitHubJobEnvironment(
     "github-pages", f"${{{{ steps.{DEPLOY_PAGES_ACTION_ID}.outputs.page_url }}}}"
@@ -161,13 +161,13 @@ class DocumenterInitializer(SDKClientModuleInitializer):
                     GitHubWorkflowJobStep(
                         "upload_artifact",
                         "Upload artifact",
-                        f"actions/upload-pages-artifact@v{UPLOAD_PAGES_ARTIFACT_ACTION_VERSION}",
+                        UPLOAD_PAGES_ARTIFACT_ACTION,
                         (GitHubWorkflowStepInputParameter("path", f"{SITE_PATH}/"),),
                     ),
                     GitHubWorkflowJobStep(
                         DEPLOY_PAGES_ACTION_ID,
                         "Deploy to GitHub pages",
-                        f"actions/deploy-pages@v{DEPLOY_PAGES_ACTION_VERSION}",
+                        DEPLOY_PAGES_ACTION,
                         (),
                     ),
                 ),
@@ -176,6 +176,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
                     ("pages", "write"),
                     ("id-token", "write"),
                 ),
+                concurrency=GitHubConcurrency("pages"),
             ),
         )
         # GitLab
@@ -203,31 +204,17 @@ class DocumenterInitializer(SDKClientModuleInitializer):
             build_gitlab_stage_job(gitlab_stage_id_quality, gitlab_job_documenter_test)
         )
         gitlab_stage_id_deploy = GitLabStageId.DEPLOY
-        gitlab_stage_deploy = GitLabStageId.DEPLOY.value
         gitlab_job_environment_production = GitLabJobEnvironmentId.PRODUCTION.value
         init_context_directory.scm.gitlab_jobs_stages.stages[
             gitlab_stage_id_deploy
-        ].update(
-            {
-                build_gitlab_stage_job(
-                    gitlab_stage_id_deploy,
-                    gitlab_job_documenter_build,
-                    environment=gitlab_job_environment_production,
-                ),
-                GitLabStageJob(
-                    "pages",
-                    gitlab_stage_deploy.name,
-                    (
-                        build_gitlab_stage_name(
-                            gitlab_stage_id_deploy, gitlab_job_documenter_build
-                        ),
-                    ),
-                    gitlab_stage_deploy.rules,
-                    script=('echo "Deploying site"',),
-                    environment=gitlab_job_environment_production,
-                    artifacts=GitLabArtifacts((gitlab_documentation_folder_output,)),
-                ),
-            }
+        ].add(
+            build_gitlab_stage_job(
+                gitlab_stage_id_deploy,
+                gitlab_job_documenter_build,
+                resource_group="pages",
+                environment=gitlab_job_environment_production,
+                pages=True,
+            )
         )
         # dependency groups
         init_context_directory.dependency_groups.add(
@@ -260,36 +247,21 @@ class DocumenterInitializer(SDKClientModuleInitializer):
         return TemplateFile(Path("zensical.toml"))
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
         cls,
-        init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
-        platform: PlatformType,
-        container_security_audit_file: TargetFile,
-    ) -> Directory:
-        """Build the initialization directory.
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
 
         Args:
-            init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-            platform: The container platform used for initialization.
-            container_security_audit_file: Container security audit file.
-
-        Returns:
-            The initialization directory.
         """
-        init_directory = await super()._init_directory(
-            init_directory,
-            init_context_directory,
-            project_metadata,
-            scm,
-            platform,
-            container_security_audit_file,
-        )
+        super()._add_templates(init_context_directory, project_metadata)
         # <documentation>/**/index.md
         # <documentation>/index.md
         # <documentation>/explanation/index.md
@@ -354,13 +326,11 @@ class DocumenterInitializer(SDKClientModuleInitializer):
                         ),
                         {"title": node.title},
                     )
-                    init_directory = directory_with_new_file(
-                        init_directory, index_template
-                    )
+                    init_context_directory.templates.add(index_template)
         # zensical.toml
         project_name = project_metadata.name
         project_authors_names = ", ".join(
-            [author.name for author in project_metadata.authors]
+            sorted(author.name for author in project_metadata.authors if author.name)
         )
         zensical_toml_template_mapping = {
             "project_name": project_name,
@@ -384,8 +354,7 @@ class DocumenterInitializer(SDKClientModuleInitializer):
             cls._zensical_toml_template_file(),
             zensical_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, zensical_toml_template)
-        return init_directory
+        init_context_directory.templates.add(zensical_toml_template)
 
 
 @dagger.object_type
@@ -464,7 +433,7 @@ class Documenter(SDKClientModule):
             dagger.ExecError: If documentation generation fails.
         """
         container = await self._build_container(platform)
-        self.__document(container)
+        await self.__document(container).sync()
 
     @final
     @dagger.function(doc="Serve project documentation.")
@@ -487,7 +456,6 @@ class Documenter(SDKClientModule):
             dagger.ExecError: If documentation generation fails.
         """
         container = await self._build_container(platform)
-        site = self.__document(container)
         initializer = self._initializer_cls()
         zensical_toml_file_name = initializer._zensical_toml_template_file().output_path
         zensical_command = self._build_uv_run_command(
@@ -498,11 +466,11 @@ class Documenter(SDKClientModule):
                 f"--dev-addr=0.0.0.0:{port}",
             ]
         )
-        return (
-            container.with_directory(SITE_FOLDER, site)
-            .with_exposed_port(port)
-            .as_service(args=zensical_command)
-        )
+        # The server never exits: remove the mounts so it does not keep the LOCKED
+        # caches and block other containers.
+        for mount in await container.mounts():
+            container = container.without_mount(mount)
+        return container.with_exposed_port(port).as_service(args=zensical_command)
 
 
 sdk_module: Final = Documenter

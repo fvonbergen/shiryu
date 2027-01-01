@@ -1,159 +1,35 @@
 # Shiryu
 
-Shiryu is a Python SDK built as a [dagger.io](https://dagger.io/) module. Its goal is to standardize
-software repository structures and provide local-first developer commands that mirror your CI/CD
-pipeline exactly.
+Shiryu is a [Dagger](https://dagger.io/) module that standardizes Python project setup and software
+development life cycle (SDLC) workflows. Its commands run the same on your machine and in GitHub
+Actions or GitLab CI.
 
-Source code:
+- Documentation: [GitHub Pages](https://fvonbergen.github.io/shiryu) or [GitLab Pages](https://shiryu-1fe986.gitlab.io/)
+- Source code: [GitHub](https://github.com/fvonbergen/shiryu) or [GitLab](https://gitlab.com/fvonbergen1/shiryu)
 
-- [Shiryu (GitHub)](https://github.com/fvonbergen/shiryu)
-- [Shiryu (GitLab)](https://gitlab.com/fvonbergen1/shiryu)
+## Prerequisites
 
-Documentation:
+- A Git repository.
+- The [Dagger CLI](https://docs.dagger.io/install/) `v1.0.0` and Docker or Podman.
+- `uv` as the package manager of the project.
+- To turn off Dagger's messages and telemetry: `export DAGGER_NO_NAG=1 DO_NOT_TRACK=1`
 
-- [Shiryu Pages (GitHub)](https://fvonbergen.github.io/shiryu)
-- [Shiryu Pages (GitLab)](https://shiryu-1fe986.gitlab.io/)
-
-## For users
-
-### Prerequisites
-
-> [!IMPORTANT]
->
-> **VCS:** Shiryu runs on projects initialized with `git`. Shiryu executes version control commands
-internally and depends on the `.git/` directory and `.gitignore` configuration.
->
-> **Package manager**: Shiryu projects must use `uv` as the package manager. The underlying
-automation executes `uv` commands internally and relies on the presence of a `uv.lock` file to
-manage deterministic environments.
-
-To install the Dagger CLI, follow the official instructions at
-[https://docs.dagger.io/install/](https://docs.dagger.io/install/).
-
-### Installation & Execution
-
-Install Shiryu into your workspace running:
+## Quick start
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger           \
-  module                                        \
-    install                                     \
-      https://github.com/fvonbergen/shiryu.git
+dagger module install https://github.com/fvonbergen/shiryu.git
+dagger generate
+dagger check
 ```
 
-Once installed, invoke functions directly via the Dagger CLI:
+`generate` creates GitHub Actions workflows. For GitLab CI, and for the warnings of the first run,
+see [Add Shiryu to a project](https://fvonbergen.github.io/shiryu/how-to-guides/add-shiryu/).
+
+## Update
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger \
-  call                                \
-    shiryu                            \
-      <shiryu_function>
+dagger module update shiryu
+dagger generate
 ```
 
-For initializing a project:
-
-```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger \
-  generate
-```
-
-For running checks:
-
-```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger \
-  check
-```
-
-Update a project:
-
-```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger \
-  call                                \
-    shiryu                            \
-      generate                        \
-        --overwrite                   \
-        changeset
-```
-
-List commands:
-
-```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger \
-  call                                \
-    shiryu                            \
-      --help
-```
-
-Alternatively, you can run functions directly from the remote reference without
-prior installation:
-
-```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger                       \
-  call                                                      \
-    --load-module=https://github.com/fvonbergen/shiryu.git  \
-    <shiryu_function>
-```
-
-### With GitHub
-
-Assumes the Dagger Cloud token is in a repository secret named
-`DAGGER_CLOUD_TOKEN` set via the GitHub UI/CLI.
-
-### With GitLab
-
-Assumes the Dagger Cloud token is in a repository CI/CD variable named
-`DAGGER_CLOUD_TOKEN` set via the GitLab UI.
-
-## For developers
-
-### Local Execution & Testing
-
-To run Shiryu locally when cloned from source:
-
-```bash
-git clone https://github.com/fvonbergen/shiryu.git
-cd shiryu
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger \
-  call                                \
-    shiryu                            \
-    <shiryu_function>
-```
-
-### Local virtual environment
-
-Because Dagger reads the `uv.lock` file behind the scenes, `uv` is the default package manager for
-Shiryu.
-
-#### Set up a local virtual environment
-
-To bootstrap and populate your local development environment, run:
-
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-pip install uv
-
-# Install base project dependencies exactly as locked
-UV_MALWARE_CHECK=1 uv sync --locked --no-install-project
-# Install ALL extras
-UV_MALWARE_CHECK=1 uv sync --locked --no-install-project --all-groups
-# Install a specific extra
-UV_MALWARE_CHECK=1 uv sync --locked --no-install-project --group=<group_section>
-```
-
-#### Update lockfile
-
-`uv.lock` is the standard lockfile format generated by `uv`. It is a prerequisite for both Shiryu
-and the Python Dagger SDK client.
-
-To regenerate or update the lockfile after modifying dependencies:
-
-```bash
-UV_MALWARE_CHECK=1 uv lock --upgrade
-```
-
-To synchronize your local `.venv` exactly with the existing `uv.lock` file:
-
-```bash
-UV_MALWARE_CHECK=1 uv sync --no-install-project
-```
+Your changes are kept. Commit `.shiryu.lock`, which makes this possible.

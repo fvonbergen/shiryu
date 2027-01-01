@@ -6,11 +6,8 @@ from pathlib import Path, PurePosixPath
 from types import FunctionType
 from typing import Final, final
 
-from dagger_clients.core import Directory
-
 from ...._package import SDK_PACKAGE_NAME
 from ..case import to_kebab_case, to_snake_case
-from ..dagger.directory import directory_with_new_file
 from ..template import Template, TemplateFile
 from ..vcs import VCS_PRIMARY_BRANCH
 from .common import (
@@ -48,8 +45,20 @@ class GitLabVariable:
 
 
 type GitLabVariables = tuple[GitLabVariable, ...]
-type GitLabStageRules = GitLabArrayType
 type GitLabStageName = str
+
+
+# https://docs.gitlab.com/ci/yaml/#rules
+@final
+@dataclass(frozen=True, slots=True)
+class GitLabRule:
+    """GitLabRule class."""
+
+    condition: str
+    interruptible: bool = field(default=False, kw_only=True)
+
+
+type GitLabStageRules = tuple[GitLabRule, ...]
 
 
 # https://docs.gitlab.com/ci/yaml/#when
@@ -93,21 +102,9 @@ class GitLabJobEnvironment:
 class GitLabJobEnvironmentId(Enum):
     """GitLabJobEnvironmentId options."""
 
-    DEVELOPMENT = GitLabJobEnvironment(
-        GitLabJobEnvironmentDeploymentTier.DEVELOPMENT.value,
-        GitLabJobEnvironmentDeploymentTier.DEVELOPMENT,
-    )
     PRODUCTION = GitLabJobEnvironment(
         GitLabJobEnvironmentDeploymentTier.PRODUCTION.value,
         GitLabJobEnvironmentDeploymentTier.PRODUCTION,
-    )
-    STAGING = GitLabJobEnvironment(
-        GitLabJobEnvironmentDeploymentTier.STAGING.value,
-        GitLabJobEnvironmentDeploymentTier.STAGING,
-    )
-    TESTING = GitLabJobEnvironment(
-        GitLabJobEnvironmentDeploymentTier.TESTING.value,
-        GitLabJobEnvironmentDeploymentTier.TESTING,
     )
 
 
@@ -118,15 +115,13 @@ class GitLabStageJob:
 
     name: str
     stage: GitLabStageName
-    needs: GitLabArrayType
     rules: GitLabStageRules
     path: str | None = field(default=None, kw_only=True)
     extends: GitLabArrayType = field(default=(), kw_only=True)
-    variables: GitLabVariables = field(default=(), kw_only=True)
+    resource_group: str | None = field(default=None, kw_only=True)
     when: GitLabJobWhen | None = field(default=None, kw_only=True)
-    script: GitLabScript = field(default=(), kw_only=True)
     environment: GitLabJobEnvironment | None = field(default=None, kw_only=True)
-    artifacts: GitLabArtifacts | None = field(default=None, kw_only=True)
+    pages: bool = field(default=False, kw_only=True)
 
 
 @final
@@ -143,24 +138,35 @@ class GitLabStageProperties:
 class GitLabStageId(Enum):
     """GitLabStageId options."""
 
-    DEPLOY = GitLabStageProperties(
-        "deploy",
+    # In execution order.
+    QUALITY = GitLabStageProperties(
+        "quality",
         (
-            f'$CI_COMMIT_BRANCH == "{VCS_PRIMARY_BRANCH}"',
-            f"$CI_COMMIT_TAG =~ /^{MATCHING_TAGS_REGEX}$/",
+            GitLabRule(
+                '$CI_PIPELINE_SOURCE == "merge_request_event"', interruptible=True
+            ),
+            GitLabRule(f'$CI_COMMIT_BRANCH == "{VCS_PRIMARY_BRANCH}"'),
+        ),
+    )
+    RELEASE = GitLabStageProperties(
+        "release",
+        (
+            GitLabRule(
+                f'$CI_COMMIT_BRANCH == "{VCS_PRIMARY_BRANCH}" && '
+                f"$CI_COMMIT_TAG !~ /^{MATCHING_TAGS_REGEX}$/ && "
+                "$CI_COMMIT_MESSAGE !~ /^bump: version/"
+            ),
         ),
     )
     PUBLISH = GitLabStageProperties(
         "publish",
-        (f"$CI_COMMIT_TAG =~ /^{MATCHING_TAGS_REGEX}$/",),
+        (GitLabRule(f"$CI_COMMIT_TAG =~ /^{MATCHING_TAGS_REGEX}$/"),),
     )
-    QUALITY = GitLabStageProperties("quality", ())
-    RELEASE = GitLabStageProperties(
-        "release",
+    DEPLOY = GitLabStageProperties(
+        "deploy",
         (
-            f'$CI_COMMIT_BRANCH == "{VCS_PRIMARY_BRANCH}" && '
-            f"$CI_COMMIT_TAG !~ /^{MATCHING_TAGS_REGEX}$/ && "
-            "$CI_COMMIT_MESSAGE !~ /^bump: version/",
+            GitLabRule(f'$CI_COMMIT_BRANCH == "{VCS_PRIMARY_BRANCH}"'),
+            GitLabRule(f"$CI_COMMIT_TAG =~ /^{MATCHING_TAGS_REGEX}$/"),
         ),
     )
 
@@ -191,23 +197,16 @@ class GitLabJobsStages:
     )
 
 
-def gitlab_init(
-    directory: Directory, gitlab_jobs_stages: GitLabJobsStages
-) -> Directory:
-    """Initialize the directory with GitLab files and folders.
+def gitlab_templates(gitlab_jobs_stages: GitLabJobsStages) -> list[Template]:
+    """Templates of the gitLab files.
 
     Args:
-        directory: Target directory to populate with generated GitLab files.
         gitlab_jobs_stages: Jobs and stage mappings used to render templates.
 
     Returns:
-        Updated directory containing the generated GitLab files.
-
-    Raises:
-        TemplateError: If rendering a GitLab template or writing a file fails.
+        The templates of the GitLab files.
     """
-    for gitlab_job in gitlab_jobs_stages.jobs:
-        directory = directory_with_new_file(directory, gitlab_job.template)
+    templates = [job.template for job in gitlab_jobs_stages.jobs]
 
     gitlab_ci_stages: dict[str, str] = {}
     gitlab_stage_jobs_by_id = dict(gitlab_jobs_stages.stages.items())
@@ -230,7 +229,7 @@ def gitlab_init(
         gitlab_ci_stages[gitlab_stage_name] = str(
             gitlab_stage_yml_template.template_file.output_path
         )
-        directory = directory_with_new_file(directory, gitlab_stage_yml_template)
+        templates.append(gitlab_stage_yml_template)
 
     gitlab_ci_yml_template_mapping = {
         "stages": [stage_name.lower() for stage_name in gitlab_ci_stages],
@@ -241,8 +240,8 @@ def gitlab_init(
         TemplateFile(Path("gitlab/.gitlab-ci.yml")),
         gitlab_ci_yml_template_mapping,
     )
-    directory = directory_with_new_file(directory, gitlab_ci_yml_template)
-    return directory
+    templates.append(gitlab_ci_yml_template)
+    return templates
 
 
 def _gitlab_param_manage(
@@ -362,22 +361,24 @@ def build_gitlab_stage_name(
     return f"{gitlab_stage_id.name.lower()} {gitlab_job.id_}"
 
 
-def build_gitlab_stage_job(
+def build_gitlab_stage_job(  # noqa: PLR0913
     gitlab_stage_id: GitLabStageId,
     gitlab_job: GitLabJob,
     *,
-    needs: GitLabArrayType = (),
+    resource_group: str | None = None,
     when: GitLabJobWhen | None = None,
     environment: GitLabJobEnvironment | None = None,
+    pages: bool = False,
 ) -> GitLabStageJob:
     """Build a GitLab stage job.
 
     Args:
         gitlab_stage_id: Target GitLab stage identifier.
         gitlab_job: Base GitLab job extended by the stage job.
-        needs: Upstream jobs required before this job runs.
+        resource_group: Optional group name jobs never run at the same time.
         when: Optional GitLab job execution condition.
         environment: Optional GitLab deployment environment configuration.
+        pages: Whether the job publishes its `public` folder to GitLab Pages.
 
     Returns:
         Configured GitLab stage job.
@@ -388,11 +389,11 @@ def build_gitlab_stage_job(
     return GitLabStageJob(
         build_gitlab_stage_name(gitlab_stage_id, gitlab_job),
         gitlab_stage_id.name.lower(),
-        needs,
         gitlab_stage_id.value.rules,
         path=str(gitlab_job.template.template_file.output_path),
         extends=(gitlab_job.name,),
-        variables=(),
+        resource_group=resource_group,
         when=when,
         environment=environment,
+        pages=pages,
     )

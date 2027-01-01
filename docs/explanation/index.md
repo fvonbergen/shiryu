@@ -14,5 +14,5 @@ Background and reasons.
 - [Dagger](dagger.md)
 - [uv](uv.md)
 - [Conventional Commits](conventional-commits.md)
-- [Semantic Verisoning](semantic-versioning.md)
+- [Semantic Versioning](semantic-versioning.md)
 - [Diátaxis](diataxis.md)

@@ -33,7 +33,7 @@ class DependencyGroupSpecifiers:
 
     Attributes:
         name: Dependency group name.
-        sprecifiers: The specifiers.
+        specifiers: The specifiers.
     """
 
     name: str
@@ -76,10 +76,7 @@ class DependencyGroups(dict[DependencyGroupsKey, DependencyGroupsValue]):
         Returns:
             None.
         """
-        if key in self:
-            self[key].update(value)
-        else:
-            self[key] = set(value)
+        self.setdefault(key, set()).update(value)
 
     @property
     def as_specifiers(self) -> frozenset[DependencyGroupSpecifiers]:

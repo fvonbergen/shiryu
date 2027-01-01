@@ -3,10 +3,12 @@ include:
 
 {{ name }}:
   extends: .dagger
+  {% if variables|length != 0 %}
   variables:
     {% for variable in variables|sort(attribute="name") %}
     {{variable.name}}: "{{variable.value}}"
     {% endfor %}
+  {% endif %}
   script:
     {% for script in scripts %}
     - {{ script }}

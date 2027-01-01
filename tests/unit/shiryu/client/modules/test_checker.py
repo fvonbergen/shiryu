@@ -2,12 +2,11 @@
 
 import dagger
 import pytest
-from dagger_clients.core import Platform, core
-from unit.shiryu.client.modules.common import PROJECT_NAME_DEFAULT, Paths
+from unit.shiryu.client.modules.common import PLATFORM_DEFAULT, Paths, new_project
 from unit.shiryu.client.modules.init import (
     TestCaseInit,
     build_test_cases_init,
-    filter_git_object_paths,
+    init_paths,
 )
 
 from shiryu.base.module import SCMType
@@ -25,7 +24,7 @@ def checker_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
         scm: Project Source Code Management (SCM) list to be targeted or configured.
 
     Returns:
-        The tester initializer paths.
+        The checker initializer paths.
     """
     package_name_canonical = get_package_name_canonical(project_name)
     return (
@@ -48,7 +47,7 @@ TEST_CASES = build_test_cases_init((checker_init_paths,))
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("test_case", TEST_CASES, ids=lambda test_case: test_case.name)
-async def test_cheker_init(
+async def test_checker_init(
     dagger_session: dagger.Session, test_case: TestCaseInit
 ) -> None:
     """Test checker init function module.
@@ -57,22 +56,9 @@ async def test_cheker_init(
         dagger_session: The active Dagger engine session fixture.
         test_case: A test case.
     """
-    inputs = test_case.inputs
+    actual, expected = await init_paths(Checker, test_case)
 
-    init_changeset = await (await Checker.create(ws=inputs.workspace))._init(
-        project_name=inputs.project_name,
-        is_update=inputs.is_update,
-        scm=inputs.scm,
-        platform=inputs.platform,
-    )
-    actual_removed, actual_filtered = filter_git_object_paths(
-        tuple(await init_changeset.added_paths())
-    )
-    expected_removed, expected_filtered = filter_git_object_paths(
-        test_case.output.paths
-    )
-
-    assert (actual_removed, actual_filtered) == (expected_removed, expected_filtered)
+    assert actual == expected
 
 
 @pytest.mark.asyncio
@@ -82,14 +68,7 @@ async def test_checker_check(dagger_session: dagger.Session) -> None:
     Args:
         dagger_session: The active Dagger engine session fixture.
     """
-    source = core().directory()
-    project_name = PROJECT_NAME_DEFAULT
-    is_update = False
-    scm = [SCM.GITHUB, SCM.GITLAB]
-    platform = Platform("linux/amd64")
-
-    init_changeset = await (await Checker.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+    init_source = await new_project(Checker)
+    await (await Checker.create(ws=init_source.as_workspace())).check(
+        platform=PLATFORM_DEFAULT
     )
-    init_source = source.with_changes(init_changeset)
-    await (await Checker.create(ws=init_source.as_workspace())).check(platform=platform)

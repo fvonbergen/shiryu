@@ -4,6 +4,6 @@ include:
   {% endfor %}
 
 stages:
-{% for stage in stages|sort %}
+{% for stage in stages %}
   - {{ stage }}
 {% endfor %}
