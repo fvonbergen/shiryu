@@ -3,6 +3,7 @@ include:
   - local: ".gitlab/jobs/.builder_test.yml"
   - local: ".gitlab/jobs/.checker_check.yml"
   - local: ".gitlab/jobs/.documenter_test.yml"
+  - local: ".gitlab/jobs/.generate_stale.yml"
   - local: ".gitlab/jobs/.linter_lint_code.yml"
   - local: ".gitlab/jobs/.linter_lint_documentation.yml"
   - local: ".gitlab/jobs/.linter_lint_vcs.yml"
@@ -12,38 +13,79 @@ quality Auditor audit:
   extends: .auditor_audit
   stage: quality
   needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 quality Builder test:
   extends: .builder_test
   stage: quality
   needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 quality Checker check:
   extends: .checker_check
   stage: quality
   needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 quality Documenter test:
   extends: .documenter_test
   stage: quality
   needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+quality Generate stale:
+  extends: .generate_stale
+  stage: quality
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 quality Linter lint-code:
   extends: .linter_lint_code
   stage: quality
   needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 quality Linter lint-documentation:
   extends: .linter_lint_documentation
   stage: quality
   needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 quality Linter lint-vcs:
   extends: .linter_lint_vcs
   stage: quality
   needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 quality Tester unit-report:
   extends: .tester_unit_report
   stage: quality
   needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      interruptible: true
+    - if: '$CI_COMMIT_BRANCH == "main"'

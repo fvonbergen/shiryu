@@ -70,8 +70,8 @@ def test_get_jinja_environment_outside_package_path() -> None:
     """Test the get_jinja_environment function for an invalid package path."""
     invalid_package_path = "other_root"
     msg = (
-        "'/workspace/tests/unit/shiryu/base/utils/_template_data' is not in the subpath"
-        f" of '/workspace/tests/unit/shiryu/base/utils/{invalid_package_path}'"
+        f"'{PACKAGE_ROOT / '_template_data'}' is not in the subpath of "
+        f"'{PACKAGE_ROOT / invalid_package_path}'"
     )
     with pytest.raises(ValueError, match=msg):
         get_jinja_environment(

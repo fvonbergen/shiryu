@@ -4,12 +4,11 @@ import re
 
 import dagger
 import pytest
-from dagger_clients.core import Platform, core
-from unit.shiryu.client.modules.common import PROJECT_NAME_DEFAULT, Paths
+from unit.shiryu.client.modules.common import PLATFORM_DEFAULT, Paths, new_project
 from unit.shiryu.client.modules.init import (
     TestCaseInit,
     build_test_cases_init,
-    filter_git_object_paths,
+    init_paths,
 )
 
 from shiryu.base.module import SCMType
@@ -62,23 +61,9 @@ async def test_tester_init(
         dagger_session: The active Dagger engine session fixture.
         test_case: A test case.
     """
-    inputs = test_case.inputs
+    actual, expected = await init_paths(_Tester, test_case)
 
-    init_changeset = await (await _Tester.create(ws=inputs.workspace))._init(
-        project_name=inputs.project_name,
-        is_update=inputs.is_update,
-        scm=inputs.scm,
-        platform=inputs.platform,
-    )
-
-    actual_removed, actual_filtered = filter_git_object_paths(
-        tuple(await init_changeset.added_paths())
-    )
-    expected_removed, expected_filtered = filter_git_object_paths(
-        test_case.output.paths
-    )
-
-    assert (actual_removed, actual_filtered) == (expected_removed, expected_filtered)
+    assert actual == expected
 
 
 @pytest.mark.asyncio
@@ -90,18 +75,9 @@ async def test_tester_unit_report_without_keyword(
     Args:
         dagger_session: The active Dagger engine session fixture.
     """
-    source = core().directory()
-    project_name = PROJECT_NAME_DEFAULT
-    is_update = False
-    scm = [SCM.GITHUB, SCM.GITLAB]
-    platform = Platform("linux/amd64")
-
-    init_changeset = await (await _Tester.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
-    )
-    init_source = source.with_changes(init_changeset)
+    init_source = await new_project(_Tester)
     stdout = await (await _Tester.create(ws=init_source.as_workspace())).unit_report(
-        platform=platform
+        platform=PLATFORM_DEFAULT
     )
     stdout_regex = re.compile(
         r"^={29} test session starts ={30}\n"
@@ -142,18 +118,9 @@ async def test_tester_unit_report_with_keyword(dagger_session: dagger.Session) -
     Args:
         dagger_session: The active Dagger engine session fixture.
     """
-    source = core().directory()
-    project_name = PROJECT_NAME_DEFAULT
-    is_update = False
-    scm = [SCM.GITHUB, SCM.GITLAB]
-    platform = Platform("linux/amd64")
-
-    init_changeset = await (await _Tester.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
-    )
-    init_source = source.with_changes(init_changeset)
+    init_source = await new_project(_Tester)
     stdout = await (await _Tester.create(ws=init_source.as_workspace())).unit_report(
-        keyword="__init__", platform=platform
+        keyword="__init__", platform=PLATFORM_DEFAULT
     )
     stdout_regex = re.compile(
         r"^={29} test session starts ={30}\n"
@@ -195,17 +162,10 @@ async def test_tester_unit_without_keyword(
     Args:
         dagger_session: The active Dagger engine session fixture.
     """
-    source = core().directory()
-    project_name = PROJECT_NAME_DEFAULT
-    is_update = False
-    scm = [SCM.GITHUB, SCM.GITLAB]
-    platform = Platform("linux/amd64")
-
-    init_changeset = await (await _Tester.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
+    init_source = await new_project(_Tester)
+    await (await _Tester.create(ws=init_source.as_workspace())).unit(
+        platform=PLATFORM_DEFAULT
     )
-    init_source = source.with_changes(init_changeset)
-    await (await _Tester.create(ws=init_source.as_workspace())).unit(platform=platform)
 
 
 @pytest.mark.asyncio
@@ -215,16 +175,39 @@ async def test_tester_unit_with_keyword(dagger_session: dagger.Session) -> None:
     Args:
         dagger_session: The active Dagger engine session fixture.
     """
-    source = core().directory()
-    project_name = PROJECT_NAME_DEFAULT
-    is_update = False
-    scm = [SCM.GITHUB, SCM.GITLAB]
-    platform = Platform("linux/amd64")
-
-    init_changeset = await (await _Tester.create(ws=source.as_workspace()))._init(
-        project_name=project_name, is_update=is_update, scm=scm, platform=platform
-    )
-    init_source = source.with_changes(init_changeset)
+    init_source = await new_project(_Tester)
     await (await _Tester.create(ws=init_source.as_workspace())).unit(
-        keyword="__init__", platform=platform
+        keyword="__init__", platform=PLATFORM_DEFAULT
     )
+
+
+@pytest.mark.asyncio
+async def test_tester_unit_without_tests_folder(dagger_session: dagger.Session) -> None:
+    """Test that unit passes without tests folder, as in a fresh clone.
+
+    Args:
+        dagger_session: The active Dagger engine session fixture.
+    """
+    project = (await new_project(_Tester)).without_directory("tests")
+
+    result = await (await _Tester.create(ws=project.as_workspace())).unit(
+        platform=PLATFORM_DEFAULT
+    )
+
+    assert result is not None
+
+
+@pytest.mark.asyncio
+async def test_tester_unit_failures(dagger_session: dagger.Session) -> None:
+    """Test that unit fails on a failing test.
+
+    Args:
+        dagger_session: The active Dagger engine session fixture.
+    """
+    project = (await new_project(_Tester)).with_new_file(
+        "tests/unit/test_broken.py", "def test_broken() -> None:\n    assert False\n"
+    )
+    tester = await _Tester.create(ws=project.as_workspace())
+
+    with pytest.raises(dagger.ExecError):
+        await tester.unit(platform=PLATFORM_DEFAULT)

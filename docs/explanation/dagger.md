@@ -11,7 +11,7 @@ a container.
 - **Less CI lock-in**: GitHub and GitLab call the same functions.
 - **Caching**: unchanged steps are reused.
 - **Reuse**: one module serves many repositories.
-- **Reviewable logic**: pipelines code can be linted, typed and tested like other code.
+- **Reviewable logic**: pipeline code can be linted, typed and tested like other code.
 
 ## Isolation and secrets
 

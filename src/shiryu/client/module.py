@@ -13,11 +13,9 @@ from ..base.module import (
     ProjectAuthor,
     ProjectMetadata,
     ProjectNameType,
-    SCMType,
     SDKModule,
     SDKModuleInitializer,
 )
-from ..base.utils.dagger.directory import directory_with_new_file
 from ..base.utils.dagger.file import TargetFile
 from ..base.utils.dagger.function import SourceType
 from ..base.utils.dagger.metadata import DaggerModuleMetadata
@@ -110,36 +108,21 @@ class SDKClientModuleInitializer(
         return ["uv", f"--config-file={cls._uv_toml_template_file().output_path}"]
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
         cls,
-        init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
-        platform: PlatformType,
-        container_security_audit_file: TargetFile,
-    ) -> Directory:
-        """Build the initialization directory.
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
 
         Args:
-            init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-            platform: The container platform used for initialization.
-            container_security_audit_file: Container security audit file.
-
-        Returns:
-            The initialization directory.
         """
-        init_directory = await super()._init_directory(
-            init_directory,
-            init_context_directory,
-            project_metadata,
-            scm,
-            platform,
-            container_security_audit_file,
-        )
+        super()._add_templates(init_context_directory, project_metadata)
         project_name = project_metadata.name
         project_authors = project_metadata.authors
         package_name_canonical = get_package_name_canonical(project_name)
@@ -167,12 +150,8 @@ class SDKClientModuleInitializer(
             pyproject_toml_template_file,
             pyproject_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(
-            init_directory, pyproject_toml_template
-        )
-        source_code_package_name_canonical_path = (
-            SOURCE_CODE_PATH / package_name_canonical
-        )
+        init_context_directory.templates.add(pyproject_toml_template)
+
         # uv.toml
         uv_toml_template_mapping = {}
         uv_toml_template = Template(
@@ -180,10 +159,12 @@ class SDKClientModuleInitializer(
             cls._uv_toml_template_file(),
             uv_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, uv_toml_template)
-        # uv.lock
+        init_context_directory.templates.add(uv_toml_template)
         # uv run needs the project to be a package and have files.
         # <source_code>/<package_name>/__init__.py
+        source_code_package_name_canonical_path = (
+            SOURCE_CODE_PATH / package_name_canonical
+        )
         __init___py_template_mapping = {"package_name": project_name}
         __init___py_template = Template(
             PYTHON_JINJA_ENVIRONMENT,
@@ -193,16 +174,40 @@ class SDKClientModuleInitializer(
             ),
             __init___py_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, __init___py_template)
+        init_context_directory.templates.add(__init___py_template)
+
+    @final
+    @classmethod
+    async def _lock_dependencies(
+        cls,
+        directory: Directory,
+        platform: PlatformType,
+        container_security_audit_file: TargetFile,
+    ) -> Directory:
+        """Lock the project dependencies.
+
+        Args:
+            directory: The project directory, with its final files.
+            platform: The container platform.
+            container_security_audit_file: Container security audit file.
+
+        Returns:
+            The directory with the dependencies locked.
+        """
+        directory = await super()._lock_dependencies(
+            directory, platform, container_security_audit_file
+        )
+        # uv.lock
+        uv_toml_path = cls._uv_toml_template_file().output_path
         return (
             (
                 await container_uv(
                     platform,
                     container_security_audit_file,
-                    TargetFile.from_template(uv_toml_template),
+                    TargetFile(directory.file(str(uv_toml_path)), uv_toml_path),
                 )
             )
-            .with_directory(".", init_directory)
+            .with_directory(".", directory)
             .with_exec([*cls._uv_cmd(), "lock"])
             .directory(".")
         )
@@ -257,18 +262,18 @@ class SDKClientModule(
                 pyproject_toml_path_str
             ).contents()
             pyproject_toml = tomllib.loads(pyproject_toml_file_contents)
-            pyproject_toml_project = pyproject_toml["project"]
+            # An existing project may define only some of the fields.
+            pyproject_toml_project = pyproject_toml.get("project", {})
+            authors = frozenset(
+                ProjectAuthor(
+                    name=author.get("name", ""), email=author.get("email", "")
+                )
+                for author in pyproject_toml_project.get("authors", [])
+            )
             return ProjectMetadata(
-                pyproject_toml_project["name"],
+                pyproject_toml_project.get("name", project_metadata.name),
                 pyproject_toml_project.get("version", project_metadata.version),
-                frozenset(
-                    {
-                        ProjectAuthor(
-                            name=project_author["name"], email=project_author["email"]
-                        )
-                        for project_author in pyproject_toml_project["authors"]
-                    }
-                ),
+                authors or project_metadata.authors,
             )
         return project_metadata
 

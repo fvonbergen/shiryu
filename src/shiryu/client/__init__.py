@@ -4,12 +4,12 @@ import dagger
 from dagger_clients.core import Changeset
 
 from ..base.module import (
-    IS_UPDATE_DAGGER_DEFAULT,
     OPTIONAL_PROJECT_NAME_DAGGER_DEFAULT,
+    OVERWRITE_DAGGER_DEFAULT,
     PLATFORM_DAGGER_DEFAULT,
     SCM_DAGGER_DEFAULT,
-    IsUpdateDaggerType,
     OptionalProjectNameDaggerType,
+    OverwriteDaggerType,
     PlatformDaggerType,
     SCMDaggerType,
 )
@@ -58,7 +58,7 @@ class SDKClient(SDKClientModule):
         project_name: OptionalProjectNameDaggerType = (
             OPTIONAL_PROJECT_NAME_DAGGER_DEFAULT
         ),
-        is_update: IsUpdateDaggerType = IS_UPDATE_DAGGER_DEFAULT,
+        overwrite: OverwriteDaggerType = OVERWRITE_DAGGER_DEFAULT,
         scm: SCMDaggerType = SCM_DAGGER_DEFAULT,
         platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT,
     ) -> Changeset:
@@ -66,11 +66,11 @@ class SDKClient(SDKClientModule):
 
         Args:
             project_name: Project name.
-            is_update: Whether to update project directory files or not.
+            overwrite: Whether to replace the existing files with the generated ones.
             scm: Project Source Code Management (SCM) list to be targeted or configured.
             platform: The container platform.
 
         Returns:
             A changeset to initialize a project with the SDK module directory.
         """
-        return await self._init(project_name, is_update, scm, platform)
+        return await self._init(project_name, overwrite, scm, platform)

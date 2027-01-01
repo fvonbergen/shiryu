@@ -6,7 +6,7 @@ from unit.shiryu.client.modules.common import Paths
 from unit.shiryu.client.modules.init import (
     TestCaseInit,
     build_test_cases_init,
-    filter_git_object_paths,
+    init_paths,
 )
 
 from shiryu.base.module import SCMType
@@ -39,13 +39,11 @@ def auditor_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
     )
 
 
-TEST_CASES_AUDITOR_INIT = build_test_cases_init((auditor_init_paths,))
+TEST_CASES = build_test_cases_init((auditor_init_paths,))
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "test_case", TEST_CASES_AUDITOR_INIT, ids=lambda test_case: test_case.name
-)
+@pytest.mark.parametrize("test_case", TEST_CASES, ids=lambda test_case: test_case.name)
 async def test_auditor_init(
     dagger_session: dagger.Session, test_case: TestCaseInit
 ) -> None:
@@ -55,23 +53,9 @@ async def test_auditor_init(
         dagger_session: The active Dagger engine session fixture.
         test_case: A test case.
     """
-    inputs = test_case.inputs
+    actual, expected = await init_paths(Auditor, test_case)
 
-    init_changeset = await (await Auditor.create(ws=inputs.workspace))._init(
-        project_name=inputs.project_name,
-        is_update=inputs.is_update,
-        scm=inputs.scm,
-        platform=inputs.platform,
-    )
-
-    actual_removed, actual_filtered = filter_git_object_paths(
-        tuple(await init_changeset.added_paths())
-    )
-    expected_removed, expected_filtered = filter_git_object_paths(
-        test_case.output.paths
-    )
-
-    assert (actual_removed, actual_filtered) == (expected_removed, expected_filtered)
+    assert actual == expected
 
 
 # TODO: add missing audit tests

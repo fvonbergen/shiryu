@@ -5,9 +5,9 @@
 # ==============================================================================
 
 [project]
-site_name = "{{ project_name }}"
+site_name = "{{ project_name | toml_escape }}"
 site_description = ""
-site_author = "{{ project_authors_names }}"
+site_author = "{{ project_authors_names | toml_escape }}"
 site_dir = "{{ project_site_path }}"
 # site_url = "https://your-domain.com/" # Canonical URL for SEO and social preview cards
 # repo_url = "https://github.com" # Repository URL for the header badge and source links

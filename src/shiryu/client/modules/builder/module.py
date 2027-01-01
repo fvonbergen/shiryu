@@ -17,11 +17,14 @@ from ....base.module import (
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubWorkflowId,
+    GitHubWorkflowJobStep,
+    GitHubWorkflowStepInputParameter,
     build_github_action,
     build_github_workflow_checkout_job,
     build_github_workflow_job,
 )
 from ....base.utils.scm.gitlab import (
+    GitLabArtifacts,
     GitLabStageId,
     build_gitlab_job,
     build_gitlab_stage_job,
@@ -31,6 +34,13 @@ from ...module import SDKClientModule, SDKClientModuleInitializer
 from ...utils.dagger.client import container_uv
 from ...utils.path import DISTRIBUTABLE_FOLDER, DISTRIBUTABLE_PATH
 
+# PINNED: upload-artifact action version (2027/01/02)
+UPLOAD_ARTIFACT_ACTION_SHA: Final = "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+UPLOAD_ARTIFACT_ACTION_VERSION: Final = Version("7.0.2")
+UPLOAD_ARTIFACT_ACTION: Final = (
+    f"actions/upload-artifact@{UPLOAD_ARTIFACT_ACTION_SHA} "
+    f"# v{UPLOAD_ARTIFACT_ACTION_VERSION}"
+)
 RepositoryUrlDaggerType = Annotated[str, dagger.Doc("Repository to push distributable")]
 OptionalRepositoryUserType = Secret | None
 OptionalRepositoryUserDaggerType = Annotated[
@@ -75,10 +85,14 @@ class BuilderInitializer(SDKClientModuleInitializer):
             f"/{DISTRIBUTABLE_FOLDER}/"
         )
         # SCM
+        export_path = PurePosixPath(".")
         # GitHub
         dagger_target_version = sdk_dagger_module_metadata.target_version
         github_action_builder_publish = build_github_action(
-            sdk_module_name, sdk_module_function_publish, dagger_target_version
+            sdk_module_name,
+            sdk_module_function_publish,
+            dagger_target_version,
+            export_path=export_path,
         )
         github_action_builder_test = build_github_action(
             sdk_module_name, sdk_module_function_test, dagger_target_version
@@ -89,13 +103,33 @@ class BuilderInitializer(SDKClientModuleInitializer):
         pre_steps = (build_github_workflow_checkout_job(),)
         init_context_directory.scm.github_actions_workflows.workflows[
             GitHubWorkflowId.PUBLISH
-        ].add(build_github_workflow_job(github_action_builder_publish, pre_steps))
+        ].add(
+            build_github_workflow_job(
+                github_action_builder_publish,
+                pre_steps,
+                post_steps=(
+                    GitHubWorkflowJobStep(
+                        "upload_artifact",
+                        "Upload artifact",
+                        UPLOAD_ARTIFACT_ACTION,
+                        (
+                            GitHubWorkflowStepInputParameter(
+                                "path", f"{DISTRIBUTABLE_PATH}/"
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        )
         init_context_directory.scm.github_actions_workflows.workflows[
             GitHubWorkflowId.QUALITY
         ].add(build_github_workflow_job(github_action_builder_test, pre_steps))
         # GitLab
         gitlab_job_builder_publish = build_gitlab_job(
-            sdk_module_name, sdk_module_function_publish
+            sdk_module_name,
+            sdk_module_function_publish,
+            export_path=export_path,
+            artifacts=GitLabArtifacts(paths=(f"{DISTRIBUTABLE_PATH}/",)),
         )
         gitlab_job_builder_test = build_gitlab_job(
             sdk_module_name, sdk_module_function_test
@@ -201,7 +235,7 @@ class Builder(SDKClientModule):
         repository_token: RepositoryTokenDaggerType,
         repository_user: OptionalRepositoryUserType,
         platform: PlatformType,
-    ) -> None:
+    ) -> Directory:
         """Publish distributable.
 
         Args:
@@ -210,6 +244,9 @@ class Builder(SDKClientModule):
             repository_token: Repository token (used as password with a username).
             repository_user: Repository user.
             platform: The container platform.
+
+        Return:
+            A directory with the published distributables.
         """
         container = cls.__build_container(container, platform, True)
         deploy_command = cls._build_uv_run_command(
@@ -228,7 +265,8 @@ class Builder(SDKClientModule):
             container = container.with_secret_variable(
                 "UV_PUBLISH_TOKEN", repository_token
             )
-        await container.with_exec(deploy_command).sync()
+        container = await container.with_exec(deploy_command).sync()
+        return container.directory(".").filter(include=[str(DISTRIBUTABLE_PATH)])
 
     @final
     @dagger.function(doc="Build distributable for the project.")
@@ -259,7 +297,7 @@ class Builder(SDKClientModule):
             OPTIONAL_REPOSITORY_USER_DAGGER_DEFAULT
         ),
         platform: PlatformDaggerType = PLATFORM_DAGGER_DEFAULT,
-    ) -> None:
+    ) -> Directory:
         """Publish project distributable.
 
         Args:
@@ -269,11 +307,11 @@ class Builder(SDKClientModule):
             platform: The container platform.
 
         Returns:
-            Status message indicating publishing result.
+            A directory with the published distributables.
         """
         exclude = []
         container = await self._exec_container(self.source, exclude, platform)
-        await self.__publish(
+        return await self.__publish(
             container, repository_url, repository_token, repository_user, platform
         )
 

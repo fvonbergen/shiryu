@@ -1,0 +1,7 @@
+include:
+  - local: ".gitlab/jobs/.dagger.yml"
+
+.generate_stale:
+  extends: .dagger
+  script:
+    - dagger call shiryu generate stale

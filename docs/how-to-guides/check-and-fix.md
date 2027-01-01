@@ -4,10 +4,15 @@ title: Check and fix your code
 
 Use this guide before you push, to run the checks of the Quality stage on your machine.
 
+## Prerequisites
+
+- A project that uses Shiryu.
+- To turn off Dagger's messages and telemetry: `export DAGGER_NO_NAG=1 DO_NOT_TRACK=1`
+
 ## Run all checks
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger check
+dagger check
 ```
 
 ## Run one check
@@ -23,12 +28,12 @@ Run a single check while you work on a problem. Each command starts with `dagger
 | Unit tests      | `tester unit`               | By hand                    |
 | Dependencies    | `auditor audit`             | By hand                    |
 | Package         | `builder test`              | By hand                    |
-| Docs build      | `documenter test`           | By hands                   |
+| Docs build      | `documenter test`           | By hand                    |
 
 For example:
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger call shiryu linter lint-code
+dagger call shiryu linter lint-code
 ```
 
 ## Apply fixes
@@ -36,7 +41,7 @@ DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger call shiryu linter lint-code
 `fix-code` and `fix-documentation` return the changes to your files. Review them before you apply them:
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger call shiryu linter fix-code
+dagger call shiryu linter fix-code
 ```
 
 `fix-vcs` does not rewrite your history. It prints suggested messages, so you can reword the
@@ -45,7 +50,7 @@ commits, for example with `git rebase --interactive`.
 ## Run selected tests
 
 ```bash
-DAGGER_NO_NAG=1 DO_NOT_TRACK=1 dagger call shiryu tester unit-report --keyword=<keyword>
+dagger call shiryu tester unit-report --keyword=<keyword>
 ```
 
 `--keyword` runs the tests that match and turns off the coverage threshold for that run.

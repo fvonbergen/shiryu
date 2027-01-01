@@ -17,6 +17,18 @@ PACKAGE_TEMPLATES_PATH: Final = Path("templates")
 TEMPLATE_FILE_SUFFIX: Final = "jinja2"
 
 
+def _toml_escape(value: str) -> str:
+    """Escape a value to be written inside a TOML basic string.
+
+    Args:
+        value: The value to escape.
+
+    Returns:
+        The escaped value.
+    """
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
 def get_jinja_environment(
     file_path: Path,
     *,
@@ -44,17 +56,19 @@ def get_jinja_environment(
     if not templates_file_path.is_dir():
         msg = f"Inexistent templates file path: {templates_file_path}"
         raise NotADirectoryError(msg)
-    return jinja2.Environment(
+    # The templates are not HTML, so nothing is autoescaped.
+    environment = jinja2.Environment(  # noqa: S701
         loader=jinja2.PackageLoader(
             package_name,
             package_path=str(templates_file_path.relative_to(package_path)),
         ),
-        autoescape=jinja2.select_autoescape(),
         trim_blocks=True,
         lstrip_blocks=True,
         keep_trailing_newline=True,
         undefined=jinja2.StrictUndefined,
     )
+    environment.filters["toml_escape"] = _toml_escape
+    return environment
 
 
 @final
@@ -103,7 +117,7 @@ class Template:
 
     jinja_environment: jinja2.Environment = field(repr=False)
     template_file: TemplateFile
-    mapping: TemplateMapping = field(hash=False)
+    mapping: TemplateMapping = field(default_factory=dict, hash=False)
 
     @property
     def contents(self) -> str:

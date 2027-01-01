@@ -1,22 +1,13 @@
 """module module."""
 
-from configparser import ConfigParser
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Final, final
 
 import dagger
-from dagger_clients.core import Container, Directory, ReturnType, core
+from dagger_clients.core import Container
 from packaging.version import Version
 
-from ....base.module import (
-    PLATFORM_DAGGER_DEFAULT,
-    PlatformDaggerType,
-    PlatformType,
-    ProjectMetadata,
-    SCMType,
-)
-from ....base.utils.dagger.directory import directory_with_new_file
-from ....base.utils.dagger.file import TargetFile
+from ....base.module import PLATFORM_DAGGER_DEFAULT, PlatformDaggerType, ProjectMetadata
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubWorkflowId,
@@ -151,36 +142,21 @@ class TesterInitializer(SDKClientModuleInitializer):
         return init_context_directory
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
         cls,
-        init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
-        platform: PlatformType,
-        container_security_audit_file: TargetFile,
-    ) -> Directory:
-        """Build the initialization directory.
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
 
         Args:
-            init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-            platform: The container platform used for initialization.
-            container_security_audit_file: Container security audit file.
-
-        Returns:
-            The initialization directory.
         """
-        init_directory = await super()._init_directory(
-            init_directory,
-            init_context_directory,
-            project_metadata,
-            scm,
-            platform,
-            container_security_audit_file,
-        )
+        super()._add_templates(init_context_directory, project_metadata)
         tests_unit_path_str = str(TESTS_UNIT_PATH)
         _coveragerc_template_file = TemplateFile(Path(".coveragerc"))
         # pytest.unit.ini
@@ -195,9 +171,7 @@ class TesterInitializer(SDKClientModuleInitializer):
             cls._pytest_unit_ini_template_file(),
             pytest_unit_init_template_mapping,
         )
-        init_directory = directory_with_new_file(
-            init_directory, pytest_unit_ini_template
-        )
+        init_context_directory.templates.add(pytest_unit_ini_template)
         # .coveragerc
         _coveragerc_template_mapping = {
             "source_path": SOURCE_CODE_FOLDER,
@@ -208,12 +182,9 @@ class TesterInitializer(SDKClientModuleInitializer):
             _coveragerc_template_file,
             _coveragerc_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, _coveragerc_template)
+        init_context_directory.templates.add(_coveragerc_template)
         # <tests>/<tests_unit>/
-        init_directory = init_directory.with_directory(
-            tests_unit_path_str, core().directory()
-        )
-        return init_directory
+        init_context_directory.folders.add(tests_unit_path_str)
 
 
 @dagger.object_type
@@ -243,28 +214,18 @@ class Tester(SDKClientModule):
         Returns:
             A container with the project test command executed.
         """
-        initializer = cls._initializer_cls()
-        # Check that there is at last one test file.
-        config = ConfigParser()
         pytest_unit_ini_output_path = (
-            initializer._pytest_unit_ini_template_file().output_path
+            cls._initializer_cls()._pytest_unit_ini_template_file().output_path
         )
-        pytest_unit_ini_file_contents = await container.file(
-            str(pytest_unit_ini_output_path)
-        ).contents()
-        config.read_string(pytest_unit_ini_file_contents)
-        tests_unit_extension = config["pytest"]["python_files"]
-        tests_unit_files = await container.directory(str(TESTS_UNIT_PATH)).glob(
-            f"**/{tests_unit_extension}"
-        )
-        is_tests_unit_files = len(tests_unit_files) != 0
-        expect = ReturnType.SUCCESS if is_tests_unit_files else ReturnType.FAILURE
         pytest_command = cls._build_uv_run_command(
             ["pytest", f"--config-file={pytest_unit_ini_output_path}"]
         )
         if keyword:
             pytest_command.extend([f"-k={keyword}", "--cov-fail-under=0"])
-        return container.with_exec(pytest_command, expect=expect)
+        # Pytest exits with % when there are no tests, which is not a failure.
+        return container.with_exec(
+            ["sh", "-c", '"$@" || [ $? -eq 5 ]', "sh", *pytest_command]
+        )
 
     @final
     @dagger.function(doc="Run unit tests and return a report for the project.")

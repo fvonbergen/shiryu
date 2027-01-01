@@ -13,7 +13,7 @@ runs:
   steps:
     - id: call_dagger_linter_lint_code
       name: Call Dagger Linter lint-code
-      uses: dagger/dagger-for-github@v8.4.1
+      uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
       with:
         version: "v1.0.0"
         verb: call

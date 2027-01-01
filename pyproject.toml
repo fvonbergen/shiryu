@@ -1,7 +1,7 @@
 [project]
 name = "shiryu"
 version = "0.0.0"
-description = "A Python SDK for programming languages."
+description = "A Dagger module that standardizes Python project setup and SDLC workflows."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -40,6 +40,9 @@ dependencies = [
   # https://github.com/pypa/packaging/blob/main/CHANGELOG.rst#232---2023-10-01
   # >= 23.2: Introduce the validate keyword parameter to utils.normalize_name()
   "packaging>=23.2",
+  # https://github.com/yaml/pyyaml/blob/main/CHANGES#L14
+  # >= 6.0.1: Pin Cython build dependency to < 3.0. Before that version fails to build on Python 3.12
+  "pyyaml>=6.0.1",
 ]
 
 [project.urls]

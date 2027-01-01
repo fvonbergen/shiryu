@@ -6,17 +6,14 @@ from pathlib import Path, PurePosixPath
 from types import FunctionType
 from typing import Any, Final, final
 
-from dagger_clients.core import Directory
+from packaging.version import Version
 
 from ...._package import SDK_PACKAGE_NAME
 from ..case import to_kebab_case, to_snake_case
-from ..dagger.directory import directory_with_new_file
 from ..dagger.metadata import DaggerTargetVersion
 from ..template import Template, TemplateFile
 from ..vcs import VCS_PRIMARY_BRANCH
 from .common import (
-    CHECKOUT_ACTION_VERSION,
-    DAGGER_FOR_GITHUB_ACTION_VERSION,
     MATCHING_TAGS_REGEX,
     SDKModuleFunctionParameters,
     build_export_chain,
@@ -24,6 +21,19 @@ from .common import (
 )
 from .templates import SCM_JINJA_ENVIRONMENT
 
+# PINNED: dagger-for-github action version (2026/11/22)
+DAGGER_FOR_GITHUB_ACTION_SHA: Final = "27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77"
+DAGGER_FOR_GITHUB_ACTION_VERSION: Final = Version("8.4.1")
+DAGGER_FOR_GITHUB_ACTION: Final = (
+    f"dagger/dagger-for-github@{DAGGER_FOR_GITHUB_ACTION_SHA} "
+    f"# v{DAGGER_FOR_GITHUB_ACTION_VERSION}"
+)
+# PINNED: checkout action version (2026/11/22)
+CHECKOUT_ACTION_SHA: Final = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+CHECKOUT_ACTION_VERSION: Final = Version("7.0.1")
+CHECKOUT_ACTION: Final = (
+    f"actions/checkout@{CHECKOUT_ACTION_SHA} # v{CHECKOUT_ACTION_VERSION}"
+)
 GITHUB_FOLDER: Final = ".github"
 
 
@@ -122,13 +132,10 @@ class GitHubWorkflowTriggerActionWorkflowDispatch:
     inputs: dict[str, str] | None = field(default=None, kw_only=True)
 
 
-class UnsetType(Enum):
-    """Sentinel type to distinguish unprovided fields from explicit `None` values."""
-
-    UNSET = object()
-
-
-UNSET: Final = UnsetType.UNSET
+@final
+@dataclass(frozen=True, slots=True)
+class GitHubWorkflowTriggerActionPullRequest:
+    """GitHubWorkflowTriggerActionPullRequest class."""
 
 
 @final
@@ -136,20 +143,27 @@ UNSET: Final = UnsetType.UNSET
 class GitHubWorkflowTriggerAction:
     """GitHubWorkflowTriggerAction class."""
 
-    push: GitHubWorkflowTriggerActionPush | UnsetType | None = field(
+    pull_request: GitHubWorkflowTriggerActionPullRequest | None = field(
         default=None, kw_only=True
     )
-    workflow_dispatch: (
-        GitHubWorkflowTriggerActionWorkflowDispatch | UnsetType | None
-    ) = field(default=None, kw_only=True)
+    push: GitHubWorkflowTriggerActionPush | None = field(default=None, kw_only=True)
+    workflow_dispatch: GitHubWorkflowTriggerActionWorkflowDispatch | None = field(
+        default=None, kw_only=True
+    )
 
     def asdict(self) -> dict[str, Any]:
-        """Convert the trigger action to a dictionary, excluding `UNSET` fields."""
+        """Convert the trigger action to a dictionary, excluding unset triggers."""
+        return {k: v for k, v in asdict(self).items() if v is not None}
 
-        def _drop_unset_factory(data: list[tuple[str, Any]]) -> dict[str, Any]:
-            return {k: v for k, v in data if v is not UNSET}
 
-        return asdict(self, dict_factory=_drop_unset_factory)
+# https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency
+@final
+@dataclass(frozen=True, slots=True)
+class GitHubConcurrency:
+    """GitHubConcurrency class."""
+
+    group: str
+    cancel_in_progress: bool = field(default=False, kw_only=True)
 
 
 @final
@@ -160,7 +174,7 @@ class GitHubWorkflowProperties:
     name: str
     on: GitHubWorkflowTriggerAction
     permissions: tuple[tuple[str, str], ...] = field(default=(), kw_only=True)
-    concurrency: tuple[str, bool] | None = field(default=None, kw_only=True)
+    concurrency: GitHubConcurrency | None = field(default=None, kw_only=True)
 
 
 @final
@@ -171,31 +185,35 @@ class GitHubWorkflowId(Enum):
     DEPLOY = GitHubWorkflowProperties(
         "deploy",
         GitHubWorkflowTriggerAction(
-            push=GitHubWorkflowTriggerActionPush(
-                branches=(VCS_PRIMARY_BRANCH,), tags=(MATCHING_TAGS_REGEX,)
-            ),
-            workflow_dispatch=UNSET,
+            push=GitHubWorkflowTriggerActionPush(tags=(MATCHING_TAGS_REGEX,)),
         ),
         permissions=(("contents", "read"),),
-        # TODO: This should be modified by the documentation module.
-        concurrency=("pages", False),
     )
     PUBLISH = GitHubWorkflowProperties(
         "publish",
         GitHubWorkflowTriggerAction(
-            push=GitHubWorkflowTriggerActionPush(tags=(MATCHING_TAGS_REGEX,)),
-            workflow_dispatch=UNSET,
+            push=GitHubWorkflowTriggerActionPush(tags=(MATCHING_TAGS_REGEX,))
         ),
         permissions=(("contents", "read"),),
     )
     QUALITY = GitHubWorkflowProperties(
         "quality",
-        GitHubWorkflowTriggerAction(push=None, workflow_dispatch=UNSET),
+        GitHubWorkflowTriggerAction(
+            pull_request=GitHubWorkflowTriggerActionPullRequest(),
+            push=GitHubWorkflowTriggerActionPush(branches=(VCS_PRIMARY_BRANCH,)),
+        ),
         permissions=(("contents", "read"),),
+        # A new push cancels the outdated run of a pull request, never one of a branch.
+        concurrency=GitHubConcurrency(
+            "${{ github.workflow }}-${{ github.head_ref || github.run_id }}",
+            cancel_in_progress=True,
+        ),
     )
     RELEASE = GitHubWorkflowProperties(
         "release",
-        GitHubWorkflowTriggerAction(push=UNSET, workflow_dispatch=None),
+        GitHubWorkflowTriggerAction(
+            workflow_dispatch=GitHubWorkflowTriggerActionWorkflowDispatch()
+        ),
         permissions=(("contents", "read"),),
     )
 
@@ -218,10 +236,8 @@ class GitHubWorkflowJob:
     name: str
     steps: GitHubWorkflowJobSteps
     environment: GitHubJobEnvironment | None = field(default=None, kw_only=True)
-    needs: tuple[str, ...] = field(default=(), kw_only=True)
-    condition: str | None = field(default=None, kw_only=True)
-    outputs: tuple[tuple[str, str], ...] = field(default=(), kw_only=True)
     permissions: tuple[tuple[str, str], ...] = field(default=(), kw_only=True)
+    concurrency: GitHubConcurrency | None = field(default=None, kw_only=True)
 
 
 type GitHubWorkflows = dict[GitHubWorkflowId, set[GitHubWorkflowJob]]
@@ -238,23 +254,18 @@ class GitHubActionsWorkflows:
     )
 
 
-def github_init(
-    directory: Directory, github_actions_workflows: GitHubActionsWorkflows
-) -> Directory:
-    """Initialize the directory with GitHub files and folders.
+def github_templates(
+    github_actions_workflows: GitHubActionsWorkflows,
+) -> list[Template]:
+    """Templates of the GitHub files.
 
     Args:
-        directory: Target directory to populate with generated GitHub files.
         github_actions_workflows: Actions and workflows mapping for rendering templates.
 
     Returns:
-        Updated directory containing the generated GitHub files.
-
-    Raises:
-        TemplateError: If rendering a GitHub template or writing a file fails.
+        The templates of the GitHub files.
     """
-    for github_action in github_actions_workflows.actions:
-        directory = directory_with_new_file(directory, github_action.template)
+    templates = [action.template for action in github_actions_workflows.actions]
 
     for (
         github_workflow,
@@ -278,8 +289,8 @@ def github_init(
             ),
             github_workflow_yml_template_mapping,
         )
-        directory = directory_with_new_file(directory, github_workflow_yml_template)
-    return directory
+        templates.append(github_workflow_yml_template)
+    return templates
 
 
 def build_github_action(
@@ -341,7 +352,7 @@ def build_github_action(
             GitHubWorkflowRunStep(
                 f"call_dagger_{id_}",
                 f"Call Dagger {name}",
-                f"dagger/dagger-for-github@v{DAGGER_FOR_GITHUB_ACTION_VERSION}",
+                DAGGER_FOR_GITHUB_ACTION,
                 tuple(
                     GitHubWorkflowStepEnvParameter(
                         parameter.name.upper(), f'"${{{{ inputs.{parameter.name} }}}}"'
@@ -399,10 +410,7 @@ def build_github_workflow_checkout_job(
         ValueError: If checkout input parameters are invalid.
     """
     return GitHubWorkflowJobStep(
-        "check_out_code",
-        "Check out code",
-        f"actions/checkout@v{CHECKOUT_ACTION_VERSION}",
-        with_,
+        "check_out_code", "Check out code", CHECKOUT_ACTION, with_
     )
 
 
@@ -412,10 +420,8 @@ def build_github_workflow_job(  # noqa: PLR0913
     *,
     job_environment: GitHubJobEnvironment | None = None,
     post_steps: GitHubWorkflowJobSteps = (),
-    needs: tuple[str, ...] = (),
-    condition: str | None = None,
-    outputs: tuple[tuple[str, str], ...] = (),
     permissions: tuple[tuple[str, str], ...] = (),
+    concurrency: GitHubConcurrency | None = None,
 ) -> GitHubWorkflowJob:
     """Build a GitHub workflow job.
 
@@ -424,10 +430,9 @@ def build_github_workflow_job(  # noqa: PLR0913
         pre_steps: Steps executed before the action step.
         job_environment: Optional GitHub deployment environment configuration.
         post_steps: Steps executed after the action step.
-        needs: Upstream job IDs required before this job runs.
-        condition: Optional job `if` condition expression.
-        outputs: Optional job output key-value pairs.
         permissions: Optional job permission scope pairs.
+        concurrency: Optional job concurrency group and whether a new run cancels the
+            one in progress.
 
     Returns:
         Constructed GitHub workflow job.
@@ -461,8 +466,6 @@ def build_github_workflow_job(  # noqa: PLR0913
         name,
         (*pre_steps, action_step, *post_steps),
         environment=job_environment,
-        needs=needs,
-        condition=condition,
-        outputs=outputs,
         permissions=permissions,
+        concurrency=concurrency,
     )

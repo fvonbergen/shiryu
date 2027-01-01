@@ -6,7 +6,7 @@ Shiryu projects use [uv](https://docs.astral.sh/uv/) as their only package manag
 
 ## Reasons
 
-- **One tool** to resolve, install run, build, publish and audit.
+- **One tool** to resolve, install, run, build, publish and audit.
 - **One lock file**: `uv run --locked`
 [fails if `uv.lock` is out of date](https://docs.astral.sh/uv/concepts/projects/sync/).
 - **[Dependency groups](https://docs.astral.sh/uv/concepts/projects/dependencies/#dependency-groups)**:

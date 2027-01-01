@@ -39,7 +39,8 @@ flowchart TD
 1. Dagger starts from a Debian image pinned by digest.
 2. Trivy scans its OS packages and stops on a critical vulnerability.
 3. Shiryu installs a pinned version of uv.
-4. It copies your project in. Checks that do not need history leave out `.git/`.
+4. It copies your project in. Code and documentation linting, type check, tests and audit leave out
+   `.git/`.
 5. uv runs the tool from the module's dependency group, using only `uv.lock`.
 
 ## From commit to release
