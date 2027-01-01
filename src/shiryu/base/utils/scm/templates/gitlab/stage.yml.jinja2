@@ -16,18 +16,18 @@ include:
     {% endfor %}
   {% endif %}
   stage: {{ job.stage }}
-  needs: [{% if job.needs|length != 0 %}"{{ job.needs|list|sort|join('", "') }}"{% endif %}]
-  {% if job.script|length != 0 %}
-  script:
-    {% for script in job.script %}
-    - {{ script }}
-    {% endfor %}
-  {% endif %}
+  needs: []
   {% if job.rules|length != 0 %}
   rules:
     {% for rule in job.rules %}
-    - if: '{{ rule }}'
+    - if: '{{ rule.condition }}'
+      {% if rule.interruptible %}
+      interruptible: true
+      {% endif %}
     {% endfor %}
+  {% endif %}
+  {% if job.resource_group is not none %}
+  resource_group: {{ job.resource_group }}
   {% endif %}
   {% if job.when %}
   when: {{ job.when.value }}
@@ -37,13 +37,7 @@ include:
     name: {{ job.environment.name }}
     deployment_tier: {{ job.environment.deployment_tier.value }}
   {% endif %}
-  {% if job.artifacts is not none %}
-  artifacts:
-    {% if job.artifacts.paths|length != 0 %}
-    paths:
-      {% for path in job.artifacts.paths %}
-      - {{ path }}
-      {% endfor %}
-    {% endif %}
+  {% if job.pages %}
+  pages: true
   {% endif %}
 {% endfor %}

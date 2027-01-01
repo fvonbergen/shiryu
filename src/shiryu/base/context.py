@@ -5,6 +5,7 @@ from typing import final
 
 from .utils.scm.github import GitHubActionsWorkflows
 from .utils.scm.gitlab import GitLabJobsStages
+from .utils.template import Template
 
 type VCSExcludeFilesAndFolders = set[str]
 
@@ -37,6 +38,29 @@ class SDKModuleInitContextDirectoryScm:
     gitlab_jobs_stages: GitLabJobsStages = field(default_factory=GitLabJobsStages)
 
 
+@final
+class Templates(dict[str, Template]):
+    """Templates of the files to generate, keyed by output path."""
+
+    def add(self, template: Template) -> None:
+        """Add a template under its output path.
+
+        Args:
+            template: Template of a file to generate.
+
+        Raises:
+            KeyError: If another template already generates the same file.
+        """
+        output_path = str(template.template_file.output_path)
+        if output_path in self:
+            msg = f"Template already added: {output_path!r}"
+            raise KeyError(msg)
+        self[output_path] = template
+
+
+type Folders = set[str]
+
+
 @dataclass(slots=True)
 class SDKModuleInitContextDirectory:
     """Composite initialization context directory.
@@ -44,6 +68,8 @@ class SDKModuleInitContextDirectory:
     Attributes:
         vcs: Version control system initialization context directory.
         scm: Source control management initialization context directory.
+        templates: Templates of the files to generate, keyed by output path.
+        folders: Empty folders to generate.
     """
 
     vcs: SDKModuleInitContextDirectoryVcs = field(
@@ -52,6 +78,8 @@ class SDKModuleInitContextDirectory:
     scm: SDKModuleInitContextDirectoryScm = field(
         default_factory=SDKModuleInitContextDirectoryScm
     )
+    templates: Templates = field(default_factory=Templates)
+    folders: Folders = field(default_factory=set)
 
 
 @dataclass(slots=True)

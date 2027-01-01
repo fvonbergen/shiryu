@@ -3,7 +3,7 @@ title: API Reference
 ---
 
 The Python code of Shiryu, generated from its docstrings. Read it to change or extend Shiryu. To use
-Shiryu in a project,see [Dagger commands](../commands.md) instead.
+Shiryu in a project, see [Dagger commands](../commands.md) instead.
 
 ## Package layout
 

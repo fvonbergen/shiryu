@@ -5,7 +5,7 @@ include:
   - local: ".gitlab/stages/release.yml"
 
 stages:
-  - deploy
-  - publish
   - quality
   - release
+  - publish
+  - deploy

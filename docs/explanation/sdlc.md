@@ -3,7 +3,7 @@ title: The SDLC behind Shiryu
 ---
 
 A software development life cycle (SDLC) is the framework a team follows to plan, design, build,
-test deploy and maintain software predictably.
+test, deploy and maintain software predictably.
 
 There is no single way to apply it. An API, a user interface, firmware and a data pipeline share
 the phases, but not the tools or the tests. Shiryu applies the SDLC to one kind of component:
@@ -24,7 +24,7 @@ Shiryu does not solve all of them. It has no secret scanner and no AI tooling to
 
 | Phase                   | Purpose                                          |
 |-------------------------|--------------------------------------------------|
-| 1. Requirements         | Scope, feasability and acceptance criteria       |
+| 1. Requirements         | Scope, feasibility and acceptance criteria       |
 | 2. Design               | Components, interfaces, security and operability |
 | 3. Implementation       | Write, review and document code                  |
 | 4. Testing              | Catch defects and regression before release      |
@@ -49,8 +49,9 @@ flowchart LR
 | Publish | What can others install?    | Build and deployment    |
 | Deploy  | What is live for users?     | Build and deployment    |
 
-**Quality** runs on every push, so problems show up while the change is still fresh. It covers the
-commit messages, code, documentation, types, tests, dependencies and the package build.
+**Quality** runs on pull requests (merge requests on GitLab) and on pushes to `main`, while the
+change is still fresh. It covers the commit messages, code, documentation, types, tests,
+dependencies and the package build.
 
 **Release** is started by a person. It reads the commits, chooses the version, updates the
 changelog and creates the tag. Deciding when to release stays with the team.

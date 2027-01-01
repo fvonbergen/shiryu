@@ -13,12 +13,12 @@ testing, deployment and operations. It automates some phases and leaves others t
 
 The automated part runs as four stages:
 
-| Stage   | What happens                                                   | When it runs    |
-|---------|----------------------------------------------------------------|-----------------|
-| Quality | Checks the code, documentation, commits, dependencies, package | Every push      |
-| Release | Sets the version, updates the changelog and creates the tag    | Manually        |
-| Publish | Publishes the package                                          | Version tag     |
-| Deploy  | Deploys the documentation site                                 | `main` or a tag |
+| Stage   | What happens                                                   | When it runs          |
+|---------|----------------------------------------------------------------|-----------------------|
+| Quality | Checks the code, documentation, commits, dependencies, package | PR/MR, push to `main` |
+| Release | Sets the version, updates the changelog and creates the tag    | Manually              |
+| Publish | Publishes the package                                          | Version tag           |
+| Deploy  | Deploys the documentation site                                 | `main` or a tag       |
 
 - [The SDLC behind Shiryu](explanation/sdlc.md): the phases and the problems they address.
 - [SDLC policies](reference/sdlc-policies.md): the rules and what Shiryu covers.

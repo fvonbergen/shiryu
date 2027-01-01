@@ -8,7 +8,7 @@ people and tools can read.
 ```text
 feat(parser): accept empty input
 fix: close the file after reading
-feat!: rename he public client class
+feat!: rename the public client class
 ```
 
 ## Reasons
@@ -20,7 +20,7 @@ feat!: rename he public client class
 ## Trade-off
 
 Authors must write messages with care. `linter lint-vcs` catches bad ones early, and
-`linter fix-vcs` suggest corrections. Neither can tell whether `fix:` is really a breaking change,
+`linter fix-vcs` suggests corrections. Neither can tell whether `fix:` is really a breaking change,
 so review still matters.
 
 The accepted format and what each type does to the version are in the [commit rules](../reference/sdlc-policies.md#commit-messages).

@@ -1,28 +1,41 @@
 """test_releaser module."""
 
 import json
-from unittest.mock import AsyncMock, MagicMock, call
+from typing import Final
 
 import dagger
 import pytest
-from dagger_clients.core import Container, ReturnType
-from unit.shiryu.client.modules.common import Paths
+from dagger_clients.core import core
+from packaging.version import Version
+from unit.shiryu.client.modules.common import (
+    PLATFORM_DEFAULT,
+    Paths,
+    commit_command,
+    new_project,
+    run_commands,
+)
 from unit.shiryu.client.modules.init import (
     TestCaseInit,
     build_test_cases_init,
-    filter_git_object_paths,
+    init_paths,
 )
 
 from shiryu.base.module import SCMType
 from shiryu.base.utils.dagger.function import ProjectNameType
 from shiryu.base.utils.scm.common import SCM
-from shiryu.client.module import ExecutionMode
 from shiryu.client.modules.releaser.module import (
     VCS_USER_EMAIL_DAGGER_DEFAULT,
     VCS_USER_NAME_DAGGER_DEFAULT,
     Releaser,
-    build_release_request,
 )
+
+ORIGIN_COMMAND: Final = [
+    "git",
+    "remote",
+    "add",
+    "origin",
+    "https://github.com/owner/repo.git",
+]
 
 
 def releaser_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
@@ -50,7 +63,77 @@ def releaser_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
     )
 
 
-TEST_CASES_RELEASER_INIT = build_test_cases_init((releaser_init_paths,))
+TEST_CASES = build_test_cases_init((releaser_init_paths,))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("test_case", TEST_CASES, ids=lambda test_case: test_case.name)
+async def test_releaser_init(
+    dagger_session: dagger.Session, test_case: TestCaseInit
+) -> None:
+    """Test releaser init function module.
+
+    Args:
+        dagger_session: The active Dagger engine session fixture.
+        test_case: A test case.
+    """
+    actual, expected = await init_paths(Releaser, test_case)
+
+    assert actual == expected
+
+
+@pytest.mark.asyncio
+async def test_releaser_dry_run(dagger_session: dagger.Session) -> None:
+    """Test releaser dry run function module.
+
+    Args:
+        dagger_session: The active Dagger engine session fixture.
+    """
+    init_source = await new_project(Releaser)
+
+    output = await (await Releaser.create(ws=init_source.as_workspace())).dry_run(
+        platform=PLATFORM_DEFAULT
+    )
+
+    assert "tag to create: v0.0.0" in output
+
+
+@pytest.mark.asyncio
+async def test_releaser_release_nothing_to_release(
+    dagger_session: dagger.Session,
+) -> None:
+    """Test that release does nothing without commits to release.
+
+    Args:
+        dagger_session: The active Dagger engine session fixture.
+    """
+    init_source = await run_commands(
+        await new_project(Releaser),
+        ORIGIN_COMMAND,
+        ["git", "update-ref", "refs/remotes/origin/main", "HEAD"],
+    )
+
+    tag = await (await Releaser.create(ws=init_source.as_workspace())).release(
+        core().set_secret("auth_token", "token"), platform=PLATFORM_DEFAULT
+    )
+
+    assert not tag
+
+
+@pytest.mark.asyncio
+async def test_releaser_release_outside_branch(dagger_session: dagger.Session) -> None:
+    """Test that release fails outside the top of the release branch.
+
+    Args:
+        dagger_session: The active Dagger engine session fixture.
+    """
+    init_source = await run_commands(await new_project(Releaser), ORIGIN_COMMAND)
+    releaser = await Releaser.create(ws=init_source.as_workspace())
+
+    with pytest.raises(RuntimeError, match="Releases can only be made"):
+        await releaser.release(
+            core().set_secret("auth_token", "token"), platform=PLATFORM_DEFAULT
+        )
 
 
 @pytest.mark.asyncio
@@ -62,70 +145,32 @@ TEST_CASES_RELEASER_INIT = build_test_cases_init((releaser_init_paths,))
     ],
     ids=["default_identity", "custom_identity"],
 )
-async def test_python_releaser_bump_git_identity(
-    vcs_user_name: str, vcs_user_email: str
+async def test_releaser_bump(
+    dagger_session: dagger.Session, vcs_user_name: str, vcs_user_email: str
 ) -> None:
-    """Ensure bump sets both Git identities before running Commitizen.
-
-    Args:
-        vcs_user_name: Release commit author and committer name.
-        vcs_user_email: Release commit author and committer email.
-    """
-    container = MagicMock(spec=Container)
-    container.with_env_variable.return_value = container
-    executed_container = container.with_exec.return_value
-    executed_container.exit_code = AsyncMock(return_value=0)
-    executed_container.with_exec.return_value.stdout = AsyncMock(return_value="0.1.0\n")
-
-    bump_container, version = await Releaser._Releaser__bump(  # ty: ignore[missing-attribute]
-        container, vcs_user_name, vcs_user_email
-    )
-
-    assert container.mock_calls[:5] == [
-        call.with_env_variable("GIT_AUTHOR_NAME", vcs_user_name),
-        call.with_env_variable("GIT_AUTHOR_EMAIL", vcs_user_email),
-        call.with_env_variable("GIT_COMMITTER_NAME", vcs_user_name),
-        call.with_env_variable("GIT_COMMITTER_EMAIL", vcs_user_email),
-        call.with_exec(
-            Releaser._build_uv_run_command(
-                ["cz", "bump", "--yes"], execution_mode=ExecutionMode.SCRIPT
-            ),
-            expect=ReturnType.ANY,
-        ),
-    ]
-    assert bump_container is executed_container
-    assert version == "0.1.0"
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "test_case", TEST_CASES_RELEASER_INIT, ids=lambda test_case: test_case.name
-)
-async def test_python_releaser_init(
-    dagger_session: dagger.Session, test_case: TestCaseInit
-) -> None:
-    """Test python releaser init function module.
+    """Test the version and the Git identities of the release commit.
 
     Args:
         dagger_session: The active Dagger engine session fixture.
-        test_case: A test case.
+        vcs_user_name: Release commit author and committer name.
+        vcs_user_email: Release commit author and committer email.
     """
-    inputs = test_case.inputs
-
-    init_changeset = await (await Releaser.create(ws=inputs.workspace))._init(
-        project_name=inputs.project_name,
-        is_update=inputs.is_update,
-        scm=inputs.scm,
-        platform=inputs.platform,
+    init_source = await run_commands(
+        await new_project(Releaser), commit_command("feat: add thing")
     )
-    actual_removed, actual_filtered = filter_git_object_paths(
-        tuple(await init_changeset.added_paths())
-    )
-    expected_removed, expected_filtered = filter_git_object_paths(
-        test_case.output.paths
+    releaser = await Releaser.create(ws=init_source.as_workspace())
+    container = await releaser._exec_container(releaser.source, [], PLATFORM_DEFAULT)
+    bump_result = await Releaser._Releaser__bump(  # ty: ignore[missing-attribute]
+        container, vcs_user_name, vcs_user_email
     )
 
-    assert (actual_removed, actual_filtered) == (expected_removed, expected_filtered)
+    assert bump_result is not None
+    bump_container, version = bump_result
+    assert version == Version("0.1.0")
+    identities = await bump_container.with_exec(
+        ["git", "log", "-1", "--format=%an|%ae|%cn|%ce"]
+    ).stdout()
+    assert identities.strip() == "|".join((vcs_user_name, vcs_user_email) * 2)
 
 
 @pytest.mark.parametrize(
@@ -165,7 +210,7 @@ def test_build_release_request(
     """
     notes = '### Added\n\n- add "quoted" thing'
 
-    request = build_release_request(push_url, "v0.1.0", notes)
+    request = Releaser._build_release_request(push_url, "v0.1.0", notes)
 
     assert request[:2] == (endpoint, authorization_header)
     assert json.loads(request[2]) == {
@@ -173,3 +218,41 @@ def test_build_release_request(
         "name": "v0.1.0",
         notes_key: notes,
     }
+
+
+@pytest.mark.asyncio
+async def test_releaser_dry_run_failure(dagger_session: dagger.Session) -> None:
+    """Test that a failing dry run is an error.
+
+    Args:
+        dagger_session: The active Dagger engine session fixture.
+    """
+    init_source = (await new_project(Releaser)).with_new_file(".cz.toml", "[broken\n")
+    releaser = await Releaser.create(ws=init_source.as_workspace())
+
+    with pytest.raises(RuntimeError):
+        await releaser.dry_run(platform=PLATFORM_DEFAULT)
+
+
+@pytest.mark.parametrize(
+    ("remote_url", "push_url"),
+    [
+        ("git@github.com:owner/repo.git", "https://github.com/owner/repo.git"),
+        ("ssh://git@host.com:2222/owner/repo.git", "https://host.com/owner/repo.git"),
+        (
+            "https://user:password@host.com:8443/owner/repo",
+            "https://host.com:8443/owner/repo",
+        ),
+    ],
+    ids=["scp", "ssh_port", "credentials"],
+)
+def test_releaser_normalize_to_https(remote_url: str, push_url: str) -> None:
+    """Test the push URL built from a remote URL.
+
+    Args:
+        remote_url: Remote URL of the repository.
+        push_url: Expected push URL.
+    """
+    normalize = Releaser._Releaser__normalize_to_https  # ty: ignore[missing-attribute]
+
+    assert normalize(remote_url) == push_url

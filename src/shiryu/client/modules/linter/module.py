@@ -1,7 +1,6 @@
 """module module."""
 
 import asyncio
-import shlex
 from enum import StrEnum, unique
 from pathlib import Path
 from typing import Annotated, Final, final
@@ -11,21 +10,12 @@ from dagger_clients.core import (
     CacheSharingMode,
     Changeset,
     Container,
-    Directory,
     ReturnType,
     core,
 )
 from packaging.version import Version
 
-from ....base.module import (
-    PLATFORM_DAGGER_DEFAULT,
-    PlatformDaggerType,
-    PlatformType,
-    ProjectMetadata,
-    SCMType,
-)
-from ....base.utils.dagger.directory import directory_with_new_file
-from ....base.utils.dagger.file import TargetFile
+from ....base.module import PLATFORM_DAGGER_DEFAULT, PlatformDaggerType, ProjectMetadata
 from ....base.utils.dagger.metadata import DaggerModuleMetadata
 from ....base.utils.scm.github import (
     GitHubWorkflowId,
@@ -48,6 +38,7 @@ from ...utils.path import DOCUMENTATION_FOLDER, TESTS_UNIT_PATH
 from ..tester.module import TESTS_PYTHON_FILES
 from .templates import LINTER_JINJA_ENVIRONMENT
 
+LINT_VCS_SCRIPT_PATH: Final = Path(__file__).parent / "lint_vcs.sh"
 SOURCE_CODE_LINE_LENGTH: Final = 88
 DOC_LINE_LENGTH: Final = 100
 
@@ -255,36 +246,21 @@ class LinterInitializer(SDKClientModuleInitializer):
         return TemplateFile(Path(".pymarkdown.toml"))
 
     @classmethod
-    async def _init_directory(  # noqa: PLR0913, PLR0917
+    def _add_templates(
         cls,
-        init_directory: Directory,
         init_context_directory: SDKClientModuleInitContextDirectory,
         project_metadata: ProjectMetadata,
-        scm: SCMType,
-        platform: PlatformType,
-        container_security_audit_file: TargetFile,
-    ) -> Directory:
-        """Build the initialization directory.
+    ) -> None:
+        """Add the files to generate to the initialization directory context.
+
+        Called once every module has filled the context, so the templates can use the
+        data of all of them.
 
         Args:
-            init_directory: The dagger directory to initialize.
             init_context_directory: SDK module initialization directory context.
             project_metadata: Project metadata.
-            scm: Project Source Code Management (SCM) list to be targeted or configured.
-            platform: The container platform used for initialization.
-            container_security_audit_file: Container security audit file.
-
-        Returns:
-            The initialization directory.
         """
-        init_directory = await super()._init_directory(
-            init_directory,
-            init_context_directory,
-            project_metadata,
-            scm,
-            platform,
-            container_security_audit_file,
-        )
+        super()._add_templates(init_context_directory, project_metadata)
         # cchk.toml
         cchk_toml_template_mapping = {}
         cchk_toml_template = Template(
@@ -292,7 +268,7 @@ class LinterInitializer(SDKClientModuleInitializer):
             cls._cchk_toml_template_file(),
             cchk_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, cchk_toml_template)
+        init_context_directory.templates.add(cchk_toml_template)
         # ruff.toml
         ruff_toml_template_mapping = {
             "cache_folder": cls._ruff_cache_folder(),
@@ -304,7 +280,7 @@ class LinterInitializer(SDKClientModuleInitializer):
             cls._ruff_toml_template_file(),
             ruff_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(init_directory, ruff_toml_template)
+        init_context_directory.templates.add(ruff_toml_template)
         # .pymarkdown.toml
         _pymarkdown_toml_template_mapping = {
             "code_line_length": SOURCE_CODE_LINE_LENGTH,
@@ -315,10 +291,7 @@ class LinterInitializer(SDKClientModuleInitializer):
             cls._pymarkdown_toml_template_file(),
             _pymarkdown_toml_template_mapping,
         )
-        init_directory = directory_with_new_file(
-            init_directory, _pymarkdown_toml_template
-        )
-        return init_directory
+        init_context_directory.templates.add(_pymarkdown_toml_template)
 
 
 @dagger.object_type
@@ -450,103 +423,27 @@ class Linter(SDKClientModule):
             execution_mode=ExecutionMode.SCRIPT,
         )
         commit_check_fix_command = cls._build_uv_run_command(
-            [
-                *commit_check_config,
-                "--message",
-            ],
+            [*commit_check_config, "--message"],
             execution_mode=ExecutionMode.SCRIPT,
         )
-        commit_check_bash_script = rf"""
-set -euo pipefail
-
-COMMIT_SCOPE="${{1:-last}}"
-BASE_BRANCH="${{2:-main}}"
-FIX="${{3:-false}}"
-
-case "$COMMIT_SCOPE" in
-  last)
-    # Only the most recent commit (handles single-commit repos safely)
-    if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
-      RANGE="HEAD~1..HEAD"
-    else
-      RANGE="HEAD"
-    fi
-    ;;
-  branch)
-    # Commits from HEAD back to the nearest reachable version tag (e.g., v1.2.3)
-    # vX.Y.Z excluding prereleases/suffixes like -rc1 or +build
-    LATEST_TAG="$(
-      git describe --tags --abbrev=0 \
-        --match 'v[0-9]*.[0-9]*.[0-9]*' \
-        --exclude '*-*' \
-        --exclude '*+*' \
-        HEAD 2>/dev/null || true
-    )"
-    if [ -n "$LATEST_TAG" ]; then
-      RANGE="${{LATEST_TAG}}..HEAD"
-    else
-      RANGE="HEAD"
-    fi
-    ;;
-  base)
-    # Commits on HEAD against BASE_BRANCH
-    if ! git rev-parse --verify "$BASE_BRANCH" >/dev/null 2>&1; then
-      echo "Error: base branch '$BASE_BRANCH' does not exist in repository." >&2
-      exit 1
-    fi
-    RANGE="${{BASE_BRANCH}}..HEAD"
-    ;;
-  *)
-    echo "Error: invalid COMMIT_SCOPE '$COMMIT_SCOPE' ('last', 'branch', 'base')." >&2
-    exit 1
-    ;;
-esac
-
-COMMITS="$(git rev-list --no-merges "$RANGE")"
-
-if [ -z "$COMMITS" ]; then
-  echo "No commits found for scope '$COMMIT_SCOPE' (range: $RANGE)."
-  exit 0
-fi
-
-tmp_msg="$(mktemp)"
-trap 'rm -f "$tmp_msg"' EXIT
-
-status=0
-echo "Checking commits for scope='$COMMIT_SCOPE' (range='$RANGE'):"
-for sha in $COMMITS; do
-  if ! {shlex.join(commit_check_lint_command)} --rev "$sha"; then
-    msg="$(git log -1 --format=%B "$sha")"
-    printf '  -> %s\n%s\n' "$sha" "$msg"
-
-    if [ "$FIX" = "true" ]; then
-      printf '%s' "$msg" > "$tmp_msg"
-      if {shlex.join(commit_check_fix_command)} "$tmp_msg"; then
-        printf '  [suggested fix for %s]\n%s\n' "$sha" "$(cat "$tmp_msg")"
-      else
-        printf '  [auto-fix failed for %s]\n' "$sha" >&2
-        status=1
-      fi
-    else
-      status=1
-    fi
-  fi
-done
-
-exit $status
-"""
         # Diff directories before and after command.
         initial_dir = container.directory(".")
-        executed_container = container.with_exec(
-            [
-                "bash",
-                "-c",
-                commit_check_bash_script,
-                "_",
-                commit_scope.value,
-                VCS_PRIMARY_BRANCH,
-                str(fix).lower(),
-            ]
+        executed_container = (
+            container.with_env_variable(
+                "LINT_COMMAND", " ".join(commit_check_lint_command)
+            )
+            .with_env_variable("FIX_COMMAND", " ".join(commit_check_fix_command))
+            .with_exec(
+                [
+                    "bash",
+                    "-c",
+                    LINT_VCS_SCRIPT_PATH.read_text(),
+                    "_",
+                    commit_scope.value,
+                    VCS_PRIMARY_BRANCH,
+                    str(fix).lower(),
+                ]
+            )
         )
         (_, changeset) = await asyncio.gather(
             container.with_exec(

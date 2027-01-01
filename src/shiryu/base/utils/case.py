@@ -1,17 +1,6 @@
 """case module."""
 
 import re
-from enum import Enum, auto, unique
-from typing import final
-
-
-@final
-@unique
-class CamelCase(Enum):
-    """CamelCase options for controlling casing variant."""
-
-    LOWER = auto()  # e.g., camelCase
-    UPPER = auto()  # e.g., PascalCase
 
 
 def _split_into_words(string: str) -> list[str]:
@@ -57,24 +46,3 @@ def to_snake_case(string: str) -> str:
     """
     words = _split_into_words(string)
     return "_".join(words).lower()
-
-
-def to_camel_case(string: str, *, camel_case: CamelCase = CamelCase.UPPER) -> str:
-    """Convert any string identifier to a camelCase or PascalCase string.
-
-    Args:
-        string: An input string.
-        camel_case: The camel case variant to produce.
-
-    Returns:
-        A camelCase or PascalCase string.
-    """
-    words = _split_into_words(string)
-    if not words:
-        return ""
-
-    first_word = (
-        words[0].capitalize() if camel_case is CamelCase.UPPER else words[0].lower()
-    )
-    rest = "".join(word.capitalize() for word in words[1:])
-    return first_word + rest

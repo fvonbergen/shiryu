@@ -13,9 +13,11 @@ from unit.shiryu.client.modules.common import (
     ignore_pytest,
 )
 
-from shiryu.base.module import IsUpdateType, PlatformType, SCMType
+from shiryu._package import SDK_PACKAGE_NAME
+from shiryu.base.module import OverwriteType, PlatformType, SCMType
 from shiryu.base.utils.dagger.function import ProjectNameType
 from shiryu.base.utils.scm.common import SCM
+from shiryu.client.module import SDKClientModule
 from shiryu.client.utils.python import get_package_name_canonical
 
 
@@ -25,7 +27,7 @@ class TestCaseInitInputs(NamedTuple):
 
     workspace: Workspace
     project_name: ProjectNameType
-    is_update: IsUpdateType
+    overwrite: OverwriteType
     scm: SCMType
     platform: PlatformType
 
@@ -73,7 +75,6 @@ def __python_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
         ".git/hooks/push-to-checkout.sample",
         ".git/hooks/sendemail-validate.sample",
         ".git/hooks/update.sample",
-        ".git/index",
         ".git/info/",
         ".git/info/exclude",
         ".git/logs/",
@@ -116,6 +117,7 @@ def __python_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
                 ".github/workflows/release.yml",
             )
         ),
+        f".{SDK_PACKAGE_NAME}.lock",
         "CHANGELOG.md",
         "LICENSE",
         "README.md",
@@ -128,7 +130,7 @@ def __python_init_paths(project_name: ProjectNameType, scm: SCMType) -> Paths:
     )
 
 
-ModulesInitPathsCallable = Callable[[ProjectNameType, SCMType], Paths]
+type ModulesInitPathsCallable = Callable[[ProjectNameType, SCMType], Paths]
 
 
 def __expected_paths(
@@ -178,21 +180,21 @@ def build_test_cases_init(
     # TODO: tests against more project names (e.g. test, test-test, etc.)
     project_name = PROJECT_NAME_DEFAULT
     platform = Platform("linux/amd64")
-    is_update_options = (False, True)
+    overwrite_options = (False, True)
     scm_options = (SCM.GITHUB, SCM.GITLAB)
     test_cases_inputs = tuple(
         TestCaseInitInputs(
             workspace=workspace,
             project_name=project_name,
-            is_update=is_update,
+            overwrite=overwrite,
             scm=[scm],
             platform=platform,
         )
-        for is_update, scm in product(is_update_options, scm_options)
+        for overwrite, scm in product(overwrite_options, scm_options)
     )
     return tuple(
         TestCaseInit(
-            name=f"is_update={test_case_init_inputs.is_update},scm={list(test_case_init_inputs.scm)}",
+            name=f"overwrite={test_case_init_inputs.overwrite},scm={list(test_case_init_inputs.scm)}",
             inputs=test_case_init_inputs,
             output=DirectoryOutput(
                 paths=__expected_paths(
@@ -206,7 +208,10 @@ def build_test_cases_init(
     )
 
 
-def filter_git_object_paths(paths: Paths) -> tuple[tuple[int, ...], Paths]:
+type FilteredPaths = tuple[tuple[int, ...], Paths]
+
+
+def filter_git_object_paths(paths: Paths) -> FilteredPaths:
     """Filter out Git object paths and return removed indices and kept paths.
 
     Git objects will change after any generated file is added. For this git objects
@@ -236,3 +241,26 @@ def filter_git_object_paths(paths: Paths) -> tuple[tuple[int, ...], Paths]:
             remaining_paths.append(path)
 
     return tuple(removed_indices), tuple(remaining_paths)
+
+
+async def init_paths(
+    module: type[SDKClientModule], test_case: TestCaseInit
+) -> tuple[FilteredPaths, FilteredPaths]:
+    """Get the actual and expected paths of a module init.
+
+    Args:
+        module: The SDK module to initialize.
+        test_case: A test case.
+    """
+    inputs = test_case.inputs
+
+    init_changeset = await (await module.create(ws=inputs.workspace))._init(
+        project_name=inputs.project_name,
+        overwrite=inputs.overwrite,
+        scm=inputs.scm,
+        platform=inputs.platform,
+    )
+    return (
+        filter_git_object_paths(tuple(await init_changeset.added_paths())),
+        filter_git_object_paths(test_case.output.paths),
+    )
